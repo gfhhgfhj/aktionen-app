@@ -25,9 +25,9 @@ German first (English too).
   └───────────────────────┘                                 │ download once a day
                                                             ▼
                                                ┌──────────────────────────┐
-                              SPAR offers ───▶ │  Android app (Kotlin)    │
-                              (fetched on the  │  watchlist → local       │
-                               phone itself)   │  notifications           │
+     SPAR offers + search ───────────────────▶ │  Android app (Kotlin)    │
+     flyer offers (marktguru) ───────────────▶ │  watchlist → local       │
+     (both fetched on the phone itself)        │  notifications           │
                                                └──────────────────────────┘
 ```
 
@@ -38,6 +38,23 @@ German first (English too).
 - **App** (`/android`): Kotlin + Jetpack Compose. Compares the offers with your
   watchlist and sends a local notification for each *new* offer. SPAR blocks
   cloud servers, so the app fetches SPAR's offers itself.
+
+## The app
+
+Three screens, German first (English too), big text:
+
+- **Aktionen:** everything on your list that is on offer today, best discount
+  first, with the end date. Below it **Bald in Aktion** (offers from the next
+  flyers) and **Nicht in Aktion** with the normal prices.
+- **Meine Liste:** search BILLA, SPAR and PENNY, tick exactly the products you
+  buy (e.g. Coca-Cola Zero 1,5 l), and only those are watched. SPAR's whole
+  range is searchable, not just its offers.
+- **Produkt:** prices per store side by side, the cheapest marked, and a
+  90-day price chart.
+
+Once a day (08:00 by default) the phone checks for new offers and sends one
+message, e.g. „Coca Cola Zero −50 % bei SPAR“ or „Ab Do, 17.12.: …“ for
+upcoming ones. Install guide: [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## The data
 
@@ -66,9 +83,23 @@ Use it via `https://raw.githubusercontent.com/gfhhgfhj/aktionen-app/main/data/of
 
 | Store | Coverage | Offer end date |
 |---|---|---|
-| BILLA (incl. BILLA PLUS) | full online range, ~12,000 products | – |
+| BILLA (incl. BILLA PLUS) | full online range, ~12,000 products | from the flyer (app) |
 | PENNY | weekly offers | ✅ |
-| SPAR (incl. EUROSPAR, INTERSPAR) | current offers, fetched by the app | – |
+| SPAR (incl. EUROSPAR, INTERSPAR) | offers + live search of the full range, in the app | from the flyer (app) |
+
+Flyer offers (current and upcoming, with dates) come from
+[marktguru](https://www.marktguru.at), fetched by the app for the brands on
+your list only.
+
+## Build the app
+
+```powershell
+cd android
+.\gradlew.bat testDebugUnitTest assembleDebug   # tests + debug APK
+.\gradlew.bat assembleRelease                   # signed APK (needs the key, see docs/INSTALL.md)
+```
+
+Needs Android Studio's JDK (or any JDK 17+) and the Android SDK.
 
 ## Run the scraper yourself
 
@@ -86,10 +117,11 @@ time with a pause in between.
 ## Status
 
 - [x] Phase 1: Scraper, normalizer, daily GitHub Action, price history
-- [ ] Phase 2: Android app: deals + watchlist, German & English
-- [ ] Phase 3: Daily refresh + notifications (and SPAR on the phone)
-- [ ] Phase 4: Product detail + price chart
-- [ ] Phase 5: Big-text polish, signed APK
+- [x] Phase 2: Android app: deals + watchlist, German & English
+- [x] Phase 3: Daily refresh + notifications (and SPAR on the phone)
+- [x] Phase 4: Product detail + price chart
+- [x] Phase 5: German copy review, signed APK
+- [x] Extra: upcoming offers from the flyers (marktguru)
 
 The thinking behind the non-obvious choices is in
 [`docs/DECISIONS.md`](docs/DECISIONS.md); the product spec is in
@@ -98,7 +130,8 @@ The thinking behind the non-obvious choices is in
 ## Good manners
 
 - One run per day, sequential requests with pauses, a normal User-Agent.
-- Only public product pages and the APIs the stores' own websites use. When a
+- Only public product pages and the APIs the stores' own websites use (and
+  marktguru's, for the flyers: a few searches a day from the phone). When a
   store blocks automated traffic (SPAR does for cloud servers), we respect that
   instead of working around it.
 - Prices can be wrong or out of date. The price at the till is the one that counts.
