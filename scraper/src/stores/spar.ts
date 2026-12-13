@@ -1,5 +1,10 @@
 // SPAR (incl. EUROSPAR, INTERSPAR): offers only (owner's decision), ~1,700
-// items, ~55 requests of 32 hits. Uses the SPAR-Produktwelt search API.
+// items, ~52 requests of 32 hits. Uses the SPAR-Produktwelt search API.
+//
+// NOT part of the daily GitHub run: SPAR answers GitHub's servers with 403.
+// The Android app fetches SPAR itself from the phone; this file (and its
+// tests in test/stores.test.ts) is the reference for that Kotlin port.
+// Local test: npm run scrape -- spar
 // See docs/DECISIONS.md "Data sources, tested live" and "offers-only".
 import { getJson, expectArray } from "../http.js";
 import { makeProduct, parseQuantity } from "../normalize.js";

@@ -60,6 +60,10 @@ type Product = {
   history?: { date: string; price: number }[]; // last 90 days, trimmed
 };
 ```
+**SPAR is not in these files.** SPAR blocks GitHub's servers, so the app
+fetches SPAR offers itself on the phone (same API and mapping as
+`scraper/src/stores/spar.ts`) and merges them with the downloaded JSON.
+
 `data/offers.json` = only products with `onOffer: true` (smaller file for the
 daily app check). Add a `meta.json` with `generatedAt` and per-store status
 (ok / failed + item count) so the app can show if a store is missing today.

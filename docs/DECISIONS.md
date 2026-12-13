@@ -160,3 +160,21 @@ work for us (see below).
 - **Untested until the first Actions run:** whether the stores answer GitHub's
   US datacenter IPs. Locally (Austria) all three work. If one blocks, meta.json
   will say so.
+
+## 2026-12-13: SPAR is fetched by the app, not by GitHub Actions
+- First Actions run: BILLA and PENNY ok, SPAR failed with HTTP 403 and a
+  Cloudflare block page. The same request works from a home connection in
+  Austria, so SPAR blocks datacenter IPs. We don't try to get around that
+  (no proxies).
+- Decided by the owner: the Android app fetches SPAR offers itself from the
+  phone (a normal Austrian connection), during its daily WorkManager job.
+  About 52 requests of 32 hits, with the same 1.5 s pause between requests
+  (about 80 s in the background).
+- The daily scraper (`SCRAPED_STORES`) only runs BILLA and PENNY; `meta.json`
+  only lists those two. `scraper/src/stores/spar.ts` and its tests stay as the
+  reference for the Kotlin port (same URL, filter, field mapping, offer rules).
+  `npm run scrape -- spar` still works locally for checking the API.
+- SPAR entries in `history.json` from 2026-12-13 expire after 90 days. SPAR
+  price history, if wanted, has to be kept by the app (phase 4).
+- Not yet verified: that SPAR also answers mobile-network IPs (carrier NAT).
+  Test on the phone early in phase 3.

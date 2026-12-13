@@ -14,12 +14,14 @@ Full product spec: `docs/SPEC.md`. Build order: `docs/PROMPTS.md`.
 ## Architecture (keep it this simple)
 ```
 /scraper   Node.js + TypeScript. Runs daily via GitHub Actions (cron).
-           Fetches prices + promo flags from the chains, normalizes them,
+           Fetches prices + promo flags from BILLA and PENNY, normalizes them,
            writes /data/offers.json and /data/products.json, commits them.
 /data      Generated JSON, served free via GitHub Pages or raw.githubusercontent.
 /android   Kotlin + Jetpack Compose app. Downloads the JSON once a day
            (WorkManager), compares it against the local watchlist (Room),
            and posts LOCAL notifications. No Firebase, no server, no login.
+           Also fetches SPAR offers itself (SPAR blocks GitHub's servers),
+           porting scraper/src/stores/spar.ts to Kotlin.
 ```
 There is no paid backend. Distribution is a sideloaded APK (no Play Store).
 

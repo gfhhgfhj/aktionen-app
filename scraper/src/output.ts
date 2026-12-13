@@ -29,7 +29,7 @@ async function readHistory(): Promise<History> {
 
 export async function writeData(
   products: Product[],
-  stores: Record<StoreId, StoreStatus>,
+  stores: Partial<Record<StoreId, StoreStatus>>,
   options: { today?: string; generatedAt?: string } = {},
 ): Promise<{ products: number; offers: number; tracked: number }> {
   const today = options.today ?? viennaToday();

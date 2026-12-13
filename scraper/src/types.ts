@@ -3,6 +3,13 @@
 export const STORE_IDS = ["billa", "spar", "penny"] as const;
 export type StoreId = (typeof STORE_IDS)[number];
 
+/**
+ * Stores the daily GitHub job scrapes. SPAR blocks datacenter IPs (HTTP 403
+ * from GitHub's runners), so the Android app fetches SPAR offers itself; see
+ * docs/DECISIONS.md. src/stores/spar.ts stays as the reference for that port.
+ */
+export const SCRAPED_STORES = ["billa", "penny"] as const satisfies readonly StoreId[];
+
 export type Unit = "l" | "ml" | "kg" | "g" | "stk";
 
 export type PricePoint = { date: string; price: number };
@@ -39,10 +46,10 @@ export type StoreStatus =
   | { status: "ok"; count: number }
   | { status: "failed"; error: string };
 
-/** data/meta.json */
+/** data/meta.json. Only lists the stores the scraper fetches (not SPAR). */
 export type Meta = {
   generatedAt: string;
-  stores: Record<StoreId, StoreStatus>;
+  stores: Partial<Record<StoreId, StoreStatus>>;
 };
 
 /** Every store module in src/stores/ implements this. */

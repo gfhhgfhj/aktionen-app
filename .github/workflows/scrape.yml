@@ -36,7 +36,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Scrape BILLA, SPAR, PENNY
+      - name: Scrape BILLA and PENNY (SPAR is fetched by the app)
         run: npm run scrape
 
       - name: Commit updated data
