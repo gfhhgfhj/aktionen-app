@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-12-13T14:35:05.309Z",
+  "stores": {
+    "billa": {
+      "status": "ok",
+      "count": 12202
+    },
+    "spar": {
+      "status": "ok",
+      "count": 1664
+    },
+    "penny": {
+      "status": "ok",
+      "count": 229
+    }
+  }
+}

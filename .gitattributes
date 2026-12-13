@@ -1,0 +1,5 @@
+# Keep LF everywhere (the daily GitHub Action writes LF; avoids huge CRLF diffs on Windows)
+* text=auto eol=lf
+*.jar binary
+*.png binary
+*.jks binary

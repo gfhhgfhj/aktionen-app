@@ -1,0 +1,54 @@
+// Writes /data: products.json, offers.json, meta.json and history.json.
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { parseHistory, pruneHistory, recordPrices, type History } from "./history.js";
+import { viennaToday } from "./normalize.js";
+import { isOffer, type Meta, type Product, type StoreId, type StoreStatus } from "./types.js";
+
+export const DATA_DIR = fileURLToPath(new URL("../../data/", import.meta.url));
+
+/** One entry per line: small git diffs, still valid JSON. */
+const toJsonLines = (items: unknown[]): string =>
+  items.length === 0 ? "[]\n" : `[\n${items.map((i) => JSON.stringify(i)).join(",\n")}\n]\n`;
+
+const toJsonObjectLines = (obj: Record<string, unknown>): string => {
+  const keys = Object.keys(obj).sort();
+  return keys.length === 0
+    ? "{}\n"
+    : `{\n${keys.map((k) => `${JSON.stringify(k)}:${JSON.stringify(obj[k])}`).join(",\n")}\n}\n`;
+};
+
+async function readHistory(): Promise<History> {
+  try {
+    return parseHistory(await readFile(`${DATA_DIR}history.json`, "utf8"));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw err;
+  }
+}
+
+export async function writeData(
+  products: Product[],
+  stores: Record<StoreId, StoreStatus>,
+  options: { today?: string; generatedAt?: string } = {},
+): Promise<{ products: number; offers: number; tracked: number }> {
+  const today = options.today ?? viennaToday();
+  const history = pruneHistory(recordPrices(await readHistory(), products, today), today);
+
+  const sorted = [...products].sort((a, b) => a.store.localeCompare(b.store) || a.name.localeCompare(b.name, "de"));
+  // products.json carries the history (for the detail screen); offers.json
+  // stays small without it, because the app downloads it every day.
+  const withHistory = sorted.map((p) => {
+    const points = history[p.id]?.points;
+    return points && points.length > 0 ? { ...p, history: points } : p;
+  });
+  const offers = sorted.filter(isOffer);
+  const meta: Meta = { generatedAt: options.generatedAt ?? new Date().toISOString(), stores };
+
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(`${DATA_DIR}products.json`, toJsonLines(withHistory));
+  await writeFile(`${DATA_DIR}offers.json`, toJsonLines(offers));
+  await writeFile(`${DATA_DIR}history.json`, toJsonObjectLines(history));
+  await writeFile(`${DATA_DIR}meta.json`, `${JSON.stringify(meta, null, 2)}\n`);
+  return { products: sorted.length, offers: offers.length, tracked: Object.keys(history).length };
+}

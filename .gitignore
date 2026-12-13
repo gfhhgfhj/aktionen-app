@@ -1,0 +1,33 @@
+# Node
+node_modules/
+npm-debug.log*
+*.tsbuildinfo
+scraper/dist/
+scraper/.cache/
+
+# Env / secrets (none should be needed)
+.env
+.env.*
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+android/.kotlin/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json
