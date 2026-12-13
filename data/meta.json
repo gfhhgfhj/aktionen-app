@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-13T14:35:05.309Z",
+  "generatedAt": "2026-12-13T15:11:53.020Z",
   "stores": {
     "billa": {
       "status": "ok",
       "count": 12202
     },
     "spar": {
-      "status": "ok",
-      "count": 1664
+      "status": "failed",
+      "error": "HTTP 403 for https://api-scp.spar-ics.com/ecom/pw/v1/search/v1/search?query=*&sort=Relevancy%3Aasc&page=1&hitsPerPage=32&marketId=8999&showPermutedSearchParams=false&filter=inAngebot%3Atrue: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-"
     },
     "penny": {
       "status": "ok",
