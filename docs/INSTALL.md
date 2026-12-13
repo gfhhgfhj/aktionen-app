@@ -1,7 +1,7 @@
-# Installing the app on Mama's phone
+# Installing the app on a family phone
 
 The app is not in the Play Store. You copy the APK file to the phone once and
-install it. Updates work the same way and keep her list.
+install it. Updates work the same way and keep the list.
 
 ## 1. Build the APK (on the PC)
 
@@ -14,7 +14,7 @@ The signed APK is `android/app/build/outputs/apk/release/app-release.apk`.
 Signing needs `~/aktionen-app-signing/keystore.properties` and the keystore
 next to it (see "The signing key" below).
 
-## 2. Put it on her phone
+## 2. Put it on the phone
 
 Any of these works:
 
@@ -36,9 +36,9 @@ Any of these works:
 4. Open the app and tap **Ja, gerne** when it asks about notifications.
 5. Afterwards you can switch **Diese Quelle zulassen** off again.
 
-## 4. Set it up for her
+## 4. Set it up
 
-- Under **Meine Liste** → **Produkt hinzufügen**, search for what she buys and
+- Under **Meine Liste** → **Produkt hinzufügen**, search for what they buy and
   tick exactly those products.
 - **Einstellungen**: choose when the daily message comes (default 08:00).
 - Samsung puts apps it thinks are unused to sleep, which can stop the daily
@@ -48,14 +48,14 @@ Any of these works:
 ## Updates
 
 Build a new APK (raise `versionCode` in `android/app/build.gradle.kts`),
-install it over the old one the same way. Her list stays.
+install it over the old one the same way. The list stays.
 
 ## The signing key
 
 `~/aktionen-app-signing/` holds the release key (`aktionen-release.jks`) and
 its passwords (`keystore.properties`). **Back that folder up** (e.g. USB
 stick, password manager). Without it, updates can't be installed over the
-existing app: she'd have to uninstall it and lose her list. Never commit it.
+existing app: it would have to be uninstalled, losing the list. Never commit it.
 
 A phone that already has a debug build (from Android Studio / `assembleDebug`)
 must uninstall it first, because the signatures differ.

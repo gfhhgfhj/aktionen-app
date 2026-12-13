@@ -72,10 +72,10 @@ Add the product detail screen: current price per store side by side and a
 simple 90-day price chart. Keep it readable on a small phone with large fonts.
 ```
 
-## 8. Make it Mama-proof
+## 8. Make it easy for non-technical users
 ```
-Review the whole app for my mother, who only speaks German and is not
+Review the whole app for the main user, who only speaks German and is not
 technical: check every German string for natural Austrian wording, test with
 the largest system font size, remove anything confusing. Then build a signed
-release APK and tell me how to install it on her phone.
+release APK and tell me how to install it on their phone.
 ```

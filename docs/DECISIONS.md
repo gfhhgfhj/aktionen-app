@@ -233,7 +233,7 @@ work for us (see below).
   products that fit the words (next week's PENNY/SPAR offers) count. If nothing
   is ticked, every match counts.
 - **Delete** is a trash button on each row with "Rückgängig" in a snackbar,
-  instead of swipe/long-press: visible and easy to hit for Mama.
+  instead of swipe/long-press: visible and easy to hit for non-technical users.
 - **Home cards** are one per offer product (deduplicated across watch items),
   best percentage first; offers without a percentage ("1+1 gratis") last. The
   store's condition text is shown without its leading "-25%". PENNY offers past

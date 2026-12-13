@@ -12,7 +12,7 @@ No account, no ads, no server: just a phone and some JSON.
 > „Coca-Cola Zero −33 % bei BILLA – € 1,39 statt € 2,09“
 
 Built for someone who speaks German, doesn't like apps, and shouldn't have to
-read a flyer to find the one thing on her list. So: big text, few buttons,
+read a flyer to find the one thing on their list. So: big text, few buttons,
 German first (English too).
 
 ## How it works

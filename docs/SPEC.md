@@ -4,8 +4,8 @@
 "Show me when Coca-Cola Zero (or anything on my list) is on Aktion, and where."
 
 ## Users
-- **Mama**: German only, not technical. Wants to open the app, see what's on
-  offer today from her list and nothing else.
+- **Main user**: German only, not technical. Wants to open the app, see what's on
+  offer today from their list and nothing else.
 - **Owner**: sets the app up, adds products, may prefer English.
 
 ## Screens (max 3 + settings)
@@ -89,6 +89,6 @@ daily app check). Add a `meta.json` with `generatedAt` and per-store status
 2. Android app: home + list + add flow + DE/EN, reading the JSON.
 3. Daily WorkManager refresh + notifications.
 4. Product detail + price history.
-5. Polish for Mama: big text check, German copy review, signed release APK.
+5. Polish for the main user: big text check, German copy review, signed release APK.
 
 Stores are fixed at Billa, Spar and Penny. No other chains are planned.

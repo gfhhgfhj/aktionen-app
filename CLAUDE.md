@@ -6,7 +6,7 @@ A private Android app for a family in Austria. You keep a watchlist of products
 (Aktion) at an Austrian grocery chain: which chain, the price, the discount and
 how long the offer runs.
 
-The main user is the owner's mother, who **only speaks German** and is not
+The main user is a family member who **only speaks German** and is not
 technical. Everything must be simple, large and readable.
 
 Full product spec: `docs/SPEC.md`. Build order: `docs/PROMPTS.md`.
