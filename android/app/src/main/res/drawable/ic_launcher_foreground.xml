@@ -1,21 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A white "%" sign, centred in the 66dp safe zone of the adaptive icon. -->
+<!-- A white price tag with a red "%", tilted, inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:pathData="M33,42 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:pathData="M59,66 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:pathData="M72,34 L36,74" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-35"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <!-- Tag body with its string hole cut out (even-odd fill). -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M22,54 L37,37 Q38,36 40,36 L80,36 Q86,36 86,42 L86,66 Q86,72 80,72 L40,72 Q38,72 37,71 Z M31,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 Z" />
+        <!-- The % sign. -->
+        <path
+            android:strokeColor="#C0122C"
+            android:strokeWidth="3.6"
+            android:pathData="M51,47 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <path
+            android:strokeColor="#C0122C"
+            android:strokeWidth="3.6"
+            android:pathData="M65,61 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <path
+            android:strokeColor="#C0122C"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:pathData="M72,43 L52,65" />
+    </group>
 </vector>

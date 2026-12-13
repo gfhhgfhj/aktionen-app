@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): the tag's outline with the % sign, one color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-35"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeLineJoin="round"
+            android:pathData="M22,54 L37,37 Q38,36 40,36 L80,36 Q86,36 86,42 L86,66 Q86,72 80,72 L40,72 Q38,72 37,71 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M31,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.6"
+            android:pathData="M51,47 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.6"
+            android:pathData="M65,61 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4"
+            android:strokeLineCap="round"
+            android:pathData="M72,43 L52,65" />
+    </group>
+</vector>

@@ -123,4 +123,23 @@
     <string name="deal_from">from %1$s</string>
     <string name="notif_upcoming_pct">From %1$s: %2$s %3$s at %4$s</string>
     <string name="notif_upcoming">From %1$s: %2$s on offer at %3$s</string>
+    <!-- Redesign -->
+    <string name="deals_you_save">you save %1$s</string>
+    <string name="filter_all">All</string>
+    <string name="deal_ends_today">Last day today</string>
+    <plurals name="deal_days_left">
+        <item quantity="one">Only %d day left</item>
+        <item quantity="other">Only %d days left</item>
+    </plurals>
+    <string name="detail_best">Cheapest: %1$s at %2$s</string>
+    <!-- Price search tab -->
+    <string name="nav_search">Prices</string>
+    <string name="search_placeholder">Search a product, e.g. milk</string>
+    <string name="search_start_title">What does it cost right now?</string>
+    <string name="search_start_body">Type a product to see today\'s prices at BILLA and SPAR, and the offers at PENNY.</string>
+    <string name="unit_price">%1$s per %2$s</string>
+    <string name="unit_piece">pc</string>
+    <string name="search_add">Add to my list</string>
+    <string name="search_added">“%1$s” is now on your list</string>
+    <string name="search_on_list">On your list</string>
 </resources>

@@ -25,7 +25,7 @@ fun storeName(store: StoreId): String = when (store) {
 }
 
 /** Colors close to each chain's own, so the store is recognised at a glance. */
-private fun storeColors(store: StoreId): Pair<Color, Color> = when (store) {
+internal fun storeColors(store: StoreId): Pair<Color, Color> = when (store) {
     StoreId.BILLA -> Color(0xFFFFE500) to Color.Black
     StoreId.SPAR -> Color(0xFF00843D) to Color.White
     StoreId.PENNY -> Color(0xFFCD1414) to Color.White
@@ -37,11 +37,11 @@ fun StoreBadge(store: StoreId, modifier: Modifier = Modifier) {
     Text(
         storeName(store),
         color = fg,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.ExtraBold,
         modifier = modifier
-            .background(bg, RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 2.dp),
+            .background(bg, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
     )
 }
 

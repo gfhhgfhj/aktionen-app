@@ -12,7 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -72,7 +74,7 @@ fun PriceChart(series: PriceSeries, modifier: Modifier = Modifier) {
                 // Grid: lines at the highest and lowest price.
                 val dash = Stroke(width = 1.dp.toPx())
                 listOf(y(max), y(min)).distinct().forEach { gy ->
-                    drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = dash.width)
+                    drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = dash.width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
                 }
 
                 val pts = series.points.map { LocalDate.parse(it.date) to it.price }
@@ -84,6 +86,14 @@ fun PriceChart(series: PriceSeries, modifier: Modifier = Modifier) {
                     val nextX = if (i < pts.lastIndex) x(pts[i + 1].first) else size.width
                     path.lineTo(nextX, py)
                 }
+                // Soft fill under the line.
+                val area = Path().apply {
+                    addPath(path)
+                    lineTo(size.width, size.height)
+                    lineTo(x(LocalDate.parse(series.points.first().date)), size.height)
+                    close()
+                }
+                drawPath(area, Brush.verticalGradient(listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0f))))
                 drawPath(path, lineColor, style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 pts.forEach { (date, price) -> drawCircle(lineColor, radius = 5.dp.toPx(), center = Offset(x(date), y(price))) }
             }

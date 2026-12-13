@@ -115,4 +115,23 @@
     <string name="deal_from">ab %1$s</string>
     <string name="notif_upcoming_pct">Ab %1$s: %2$s %3$s bei %4$s</string>
     <string name="notif_upcoming">Ab %1$s: %2$s in Aktion bei %3$s</string>
+    <!-- Redesign -->
+    <string name="deals_you_save">du sparst %1$s</string>
+    <string name="filter_all">Alle</string>
+    <string name="deal_ends_today">Nur noch heute</string>
+    <plurals name="deal_days_left">
+        <item quantity="one">Nur noch %d Tag</item>
+        <item quantity="other">Nur noch %d Tage</item>
+    </plurals>
+    <string name="detail_best">Am günstigsten: %1$s bei %2$s</string>
+    <!-- Price search tab -->
+    <string name="nav_search">Preise</string>
+    <string name="search_placeholder">Produkt suchen, z. B. Milch</string>
+    <string name="search_start_title">Was kostet es gerade?</string>
+    <string name="search_start_body">Tipp ein Produkt ein. Du siehst die Preise von heute bei BILLA und SPAR, bei PENNY die Aktionen.</string>
+    <string name="unit_price">%1$s pro %2$s</string>
+    <string name="unit_piece">Stk.</string>
+    <string name="search_add">Auf meine Liste</string>
+    <string name="search_added">„%1$s“ ist jetzt auf deiner Liste</string>
+    <string name="search_on_list">Auf deiner Liste</string>
 </resources>

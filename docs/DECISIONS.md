@@ -207,7 +207,7 @@ work for us (see below).
   offers-only decision). `SeenOffer` is keyed by (productId, price) because BILLA
   and SPAR have no end dates.
 - **App id** `at.aktionen.app` (sideloaded only, never published).
-- **Compose is pinned to 1.12.1** (BOM 2026.09.00): Compose 1.13 requires
+- **Compose was pinned to 1.12.1** (BOM 2026.09.00) until the redesign (see below): Compose 1.13 requires
   compileSdk 37.1 (`minCompileMinorSdk=1` in its AAR metadata), and only the
   android-37.0 platform is installed. To upgrade, install "Android 37.1" (or newer)
   in Android Studio's SDK Manager, then raise `composeBom` and set the minor
@@ -368,3 +368,35 @@ work for us (see below).
   backed up. Install steps: docs/INSTALL.md.
 - No R8/minify: the APK is ~10 MB, and kotlinx.serialization + Room would
   need keep rules for little gain on a sideloaded family app.
+
+## 2026-12-13: Redesign, price search
+
+- **compileSdk 37.2** (platform installed via Android Studio): unlocks Compose
+  BOM 2026.12.00, Material 3's expressive components (wavy `LoadingIndicator`)
+  and Coil 3.7, which all need minor SDK 37.1+. targetSdk stays 37.
+- **Look:** fixed warm palette (no wallpaper colors), tinted page with raised
+  cards, large rounded corners, store colors as chips, green = savings,
+  amber = ends soon. Light and dark designed separately (`ui/theme/Theme.kt`,
+  `AppTheme.colors` for card/photo/nav colors Material has no slot for).
+  Body text stays at the settled 18sp; prices and photos were sized down
+  after the owner found the first version too big.
+- **Product photos** via Coil (disk cache), from the `imageUrl` the data
+  already had. Photos sit on a white tile, also in dark mode, because store
+  photos have white backgrounds.
+- **Navigation:** floating pill with three labelled tabs: Aktionen, Preise,
+  Meine Liste. Settings is a gear button in the top bar (max 3 main screens).
+- **Price search tab ("Preise"):** look up any product's price without list
+  setup. Shares `ProductSearch` with "Produkt hinzufügen" (BILLA/PENNY from
+  the daily data, SPAR's whole range live). Shows price per l/kg/piece; a
+  product opens a sheet with "Auf meine Liste", which watches exactly that
+  product.
+- **Flyer refresh fix:** the saved flyer offers remember which brands they
+  were searched for; a new brand on the list makes them stale at once (before,
+  a run with an empty list blocked new brands for 12 h, so BILLA end dates
+  were missing). Saving a list item also starts a refresh.
+- **No guessed end dates:** BILLA offers that are not in the flyer (e.g.
+  "Bei 3 Flaschen je") show no end date rather than an assumed one.
+- **App icon and start screen.** The icon is a white price tag with a red "%"
+  on a red gradient, with a one-color version for Android's themed icons. The
+  start screen uses the app's own page color in light and dark mode, so there
+  is no white or black flash while the app opens.

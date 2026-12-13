@@ -19,14 +19,17 @@ val signingProps: Properties? = (findProperty("aktionenSigning") as String?
 
 android {
     namespace = "at.aktionen.app"
-    compileSdk = 37
+    // 37.2: Compose 1.13+ and Coil 3.7 need a minor SDK of at least 37.1.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "at.aktionen.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -96,6 +99,9 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.work.runtime.ktx)
+    // Product photos (image URLs from the store data), cached on disk.
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.junit)
 }

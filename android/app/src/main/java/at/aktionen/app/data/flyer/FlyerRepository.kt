@@ -41,6 +41,8 @@ class FlyerRepository(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val file = File(dir, "flyer.json")
     private val atFile = File(dir, "flyer_fetched_at")
+    /** The brands the saved offers were searched for; a new brand on the list makes them stale. */
+    private val brandsFile = File(dir, "flyer_brands")
     private var loaded = false
 
     private val _offers = MutableStateFlow<List<FlyerOffer>>(emptyList())
@@ -50,24 +52,29 @@ class FlyerRepository(
         scope.launch { loadOnce() }
     }
 
-    /** For the screens: start a background refresh if the data is old. */
+    /**
+     * For the screens and after the list changed: refresh in the background if
+     * the data is old or was searched for other brands ([refreshNow] decides).
+     */
     fun refresh(force: Boolean = false) {
-        scope.launch {
-            val minAge = if (force) FORCE_MIN_AGE_MS else MAX_AGE_MS
-            if (age() >= minAge) FlyerRefreshWorker.enqueue(context, minAge)
-        }
+        FlyerRefreshWorker.enqueue(context, if (force) FORCE_MIN_AGE_MS else MAX_AGE_MS)
     }
 
-    /** Fetches if older than [minAgeMs]. False if marktguru failed. */
+    /**
+     * Fetches if older than [minAgeMs] or if the list's brands changed since
+     * the last fetch. False if marktguru failed.
+     */
     suspend fun refreshNow(minAgeMs: Long = FORCE_MIN_AGE_MS): Boolean = mutex.withLock {
         loadOnce()
-        if (age() < minAgeMs) return@withLock true
         catalogRepository.loadCached()
         val catalog = catalogRepository.catalog.value ?: return@withLock false
         val queries = brandQueries(watchlist.all().flatMap { item ->
             val m = WatchMatcher(item)
             catalog.index.entries.filter { m.matches(it) }.map { it.product }
         })
+        val brands = queries.map { TextNorm.normalize(it) }.sorted().joinToString("\n")
+        val sameBrands = withContext(Dispatchers.IO) { brandsFile.takeIf { it.exists() }?.readText() } == brands
+        if (sameBrands && age() < minAgeMs) return@withLock true
         try {
             val today = LocalDate.now(VIENNA).toString()
             val fetched = if (queries.isEmpty()) emptyList() else client.searchAll(queries)
@@ -76,6 +83,7 @@ class FlyerRepository(
                 dir.mkdirs()
                 file.writeText(DataJson.encodeToString(ListSerializer(FlyerOffer.serializer()), current))
                 atFile.writeText(System.currentTimeMillis().toString())
+                brandsFile.writeText(brands)
             }
             _offers.value = current
             Log.i(TAG, "flyer: ${current.size} offers for ${queries.size} brands")
