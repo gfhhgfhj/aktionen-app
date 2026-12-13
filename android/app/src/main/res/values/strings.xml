@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). German is in values-de/strings.xml. Keep both in sync. -->
+<resources>
+    <string name="app_name" translatable="false">Aktionen</string>
+
+    <!-- Navigation -->
+    <string name="nav_deals">Deals</string>
+    <string name="nav_watchlist">My list</string>
+    <string name="settings_title">Settings</string>
+    <string name="action_back">Back</string>
+
+    <!-- Deals (home) -->
+    <string name="deals_empty_title">Nothing from your list is on offer right now</string>
+    <string name="deals_empty_body">Add the products you buy under “My list”. The app tells you when one of them is on offer at BILLA, SPAR or PENNY.</string>
+
+    <!-- My list -->
+    <string name="watchlist_add">Add product</string>
+    <string name="watchlist_empty_title">Your list is empty</string>
+    <string name="watchlist_empty_body">Add a product you buy often, for example “Coca-Cola Zero”.</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Same as the phone</string>
+    <!-- Language names stay in their own language, so they are easy to find. -->
+    <string name="language_name_german" translatable="false">Deutsch</string>
+    <string name="language_name_english" translatable="false">English</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_text_size_hint">To make all text bigger, turn up the font size in your phone\'s settings. The app follows it.</string>
+
+    <!-- Shared -->
+    <string name="action_retry">Try again</string>
+    <string name="action_undo">Undo</string>
+    <string name="data_error">No internet connection. Check that Wi-Fi or mobile data is on and try again.</string>
+    <!-- Size in pieces; %1$s is the number. -->
+    <string name="unit_pieces">%1$s pcs</string>
+    <!-- Date after the weekday in "Sat, 19 Dec" (java.time pattern). -->
+    <string name="date_pattern_short">d MMM</string>
+
+    <!-- Deals: cards -->
+    <string name="deals_loading">Loading offers…</string>
+    <string name="deals_no_list_title">Start with your list</string>
+    <string name="deals_none_on_offer_body">As soon as one of them is on offer, it shows up here. Under “Not on offer” you see the normal prices.</string>
+    <string name="deals_updated_today">Updated today at %1$s</string>
+    <string name="deals_updated_yesterday">Updated yesterday at %1$s</string>
+    <string name="deals_updated_date">Updated %1$s</string>
+    <string name="deals_refresh_failed">Loading didn\'t work. You see the offers from last time.</string>
+    <string name="deals_store_missing">No %1$s offers today, because their website wasn\'t reachable.</string>
+    <string name="deal_instead_of">instead of %1$s</string>
+    <string name="deal_until">until %1$s</string>
+    <string name="deals_not_on_offer">Not on offer (%1$d)</string>
+    <string name="deals_price_at">%1$s at %2$s</string>
+    <string name="deals_no_price">No price known right now</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+
+    <!-- My list: items -->
+    <plurals name="watchlist_item_products">
+        <item quantity="one">%d product watched</item>
+        <item quantity="other">%d products watched</item>
+    </plurals>
+    <string name="watchlist_item_all">Everything matching “%1$s”</string>
+    <string name="watchlist_delete">Delete %1$s</string>
+    <string name="watchlist_deleted">“%1$s” deleted</string>
+
+    <!-- Add product -->
+    <string name="add_search_label">What are you looking for?</string>
+    <string name="add_start_hint">Type at least 2 letters, for example “cola zero” or “milch 1l”.</string>
+    <string name="add_no_results">Nothing found. Try fewer or other words.</string>
+    <string name="add_pick_hint">Tick exactly what you buy. Only ticked products are watched.</string>
+    <plurals name="add_more_results">
+        <item quantity="one">%d more. Type more words to narrow it down.</item>
+        <item quantity="other">%d more. Type more words to narrow it down.</item>
+    </plurals>
+    <string name="add_save_none">Tick at least one product</string>
+    <plurals name="add_save_count">
+        <item quantity="one">Save (%d ticked)</item>
+        <item quantity="other">Save (%d ticked)</item>
+    </plurals>
+    <string name="add_loading">Loading products…</string>
+    <string name="add_on_offer">On offer</string>
+    <string name="action_clear">Clear search</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Offers from your list</string>
+    <string name="notif_channel_desc">Once a day, when something from your list is on offer.</string>
+    <!-- %1$s product, %2$s discount (e.g. -30%), %3$s store -->
+    <string name="notif_offer_pct">%1$s %2$s at %3$s</string>
+    <string name="notif_offer">%1$s on offer at %2$s</string>
+    <plurals name="notif_summary_title">
+        <item quantity="one">%d offer for your list</item>
+        <item quantity="other">%d offers for your list</item>
+    </plurals>
+    <string name="notif_prompt_title">Should the app let you know?</string>
+    <string name="notif_prompt_body">When something from your list is on offer, you get one message a day at %1$s. Your phone will ask you to allow this.</string>
+    <string name="notif_prompt_yes">Yes, please</string>
+    <string name="notif_prompt_no">No, thanks</string>
+    <string name="deals_spar_loading">Loading SPAR offers…</string>
+
+    <!-- Settings: notifications -->
+    <string name="settings_notifications">Messages</string>
+    <string name="settings_notifications_switch">Tell me about new offers</string>
+    <string name="settings_notifications_time">Time of day</string>
+    <string name="add_spar_loading">Searching all of SPAR…</string>
+    <string name="add_spar_failed">SPAR isn\'t answering right now. You only see the SPAR products that are on offer.</string>
+    <string name="detail_title">Product</string>
+    <string name="detail_prices_now">Prices now</string>
+    <string name="detail_cheapest">Cheapest</string>
+    <string name="detail_normal_price">Normal price</string>
+    <string name="detail_selected">Shown in the price chart</string>
+    <string name="detail_history">Price over the last 90 days</string>
+    <string name="detail_tap_hint">Tap a product above to see its price history.</string>
+    <string name="detail_no_history">No price history for this product yet.</string>
+    <string name="detail_history_growing">The app keeps the prices every day, so this chart fills up over the coming weeks.</string>
+    <string name="detail_lowest">Lowest in 90 days: %1$s (%2$s)</string>
+    <string name="detail_today">Today</string>
+    <string name="detail_chart_description">Price chart from %1$s to today. Lowest %2$s, highest %3$s, now %4$s.</string>
+    <string name="detail_gone">This product is no longer on your list.</string>
+    <plurals name="detail_missing">
+        <item quantity="one">%d ticked product is not available right now.</item>
+        <item quantity="other">%d ticked products are not available right now.</item>
+    </plurals>
+    <string name="deals_coming_soon">Coming soon</string>
+    <string name="deal_from">from %1$s</string>
+    <string name="notif_upcoming_pct">From %1$s: %2$s %3$s at %4$s</string>
+    <string name="notif_upcoming">From %1$s: %2$s on offer at %3$s</string>
+</resources>

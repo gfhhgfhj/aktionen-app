@@ -1,0 +1,139 @@
+package at.aktionen.app.ui.deals
+
+import at.aktionen.app.data.db.WatchItem
+import at.aktionen.app.data.flyer.FlyerMatcher
+import at.aktionen.app.data.flyer.FlyerOffer
+import at.aktionen.app.data.match.SearchIndex
+import at.aktionen.app.data.match.TextNorm
+import at.aktionen.app.data.match.WatchMatcher
+import at.aktionen.app.data.model.Product
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/** One offer card on the home screen. */
+data class DealCard(
+    val product: Product,
+    /** Discount in percent (30 for -30 %), or null if the store gives none (e.g. "1+1 gratis"). */
+    val discountPercent: Int?,
+    /** The store's condition without the percentage, e.g. "ab 2 Packungen". */
+    val condition: String?,
+    /** Watch item labels this offer belongs to. */
+    val forItems: List<String>,
+    /** Ids of those watch items (the card opens the first one's detail). */
+    val forItemIds: List<Long> = emptyList(),
+    /** Last day of the offer: the store's date (PENNY) or the flyer's (BILLA, SPAR). */
+    val validUntil: LocalDate? = null,
+    /** Set for an upcoming flyer offer: its first day (after today). */
+    val startsOn: LocalDate? = null,
+)
+
+/** A watch item with nothing on offer, with its cheapest known regular price. */
+data class NotOnOffer(val item: WatchItem, val cheapest: Product?)
+
+data class DealsContent(
+    val deals: List<DealCard>,
+    val notOnOffer: List<NotOnOffer>,
+    /** Upcoming flyer offers for the list, soonest first. */
+    val upcoming: List<DealCard> = emptyList(),
+)
+
+private val leadingPercent = Regex("^\\s*[-−]\\s*(\\d+)\\s*%\\s*")
+
+/** Discount from the prices, else from the store's text ("-25% ab 2 Packungen"). */
+fun discountPercent(product: Product): Int? {
+    val regular = product.regularPrice
+    if (regular != null && regular > product.price) {
+        return ((1 - product.price / regular) * 100).roundToInt().takeIf { it > 0 }
+    }
+    return product.offerText?.let { leadingPercent.find(it)?.groupValues?.get(1)?.toIntOrNull() }
+}
+
+/** "-50% Bei 2 Flaschen je" → "Bei 2 Flaschen je"; "-30%" → null. */
+fun offerCondition(offerText: String?): String? =
+    offerText?.replaceFirst(leadingPercent, "")?.trim()?.trimStart(',', ' ')?.takeIf { it.isNotEmpty() }
+
+/** An offer still runs if it has no end date (BILLA, SPAR) or ends today or later (PENNY). */
+internal fun Product.runsOn(today: LocalDate): Boolean {
+    if (!onOffer) return false
+    val until = offerValidUntil ?: return true
+    return runCatching { !LocalDate.parse(until).isBefore(today) }.getOrDefault(true)
+}
+
+/**
+ * The home screen: every current offer of a watch item, best discount
+ * first (offers without a percentage last), and the items with no offer.
+ */
+fun buildDeals(
+    items: List<WatchItem>,
+    index: SearchIndex,
+    today: LocalDate,
+    flyer: List<FlyerOffer> = emptyList(),
+): DealsContent {
+    val day = today.toString()
+    val runningFlyer = flyer.filter { it.from <= day && it.to >= day }
+    val upcomingFlyer = flyer.filter { it.from > day }
+    val upcoming = LinkedHashMap<String, DealCard>()
+    val labelsByOffer = LinkedHashMap<String, MutableList<String>>()
+    val idsByOffer = HashMap<String, MutableList<Long>>()
+    val offerProducts = HashMap<String, Product>()
+    val notOnOffer = mutableListOf<NotOnOffer>()
+
+    for (item in items) {
+        val matcher = WatchMatcher(item)
+        val matched = index.entries.filter { matcher.matches(it) }.map { it.product }
+        for (offer in upcomingFlyer) {
+            val product = matched.firstOrNull { FlyerMatcher.matches(offer, it) } ?: continue
+            // One card per product and start day (BILLA + BILLA PLUS flyers are often the same offer).
+            val key = "${product.id}|${offer.from}"
+            val prev = upcoming[key]
+            if (prev != null && item.id in prev.forItemIds) continue
+            upcoming[key] = prev?.copy(forItems = prev.forItems + item.label, forItemIds = prev.forItemIds + item.id)
+                ?: upcomingCard(offer, product, item)
+        }
+        val offers = matched.filter { it.runsOn(today) }
+        if (offers.isEmpty()) {
+            notOnOffer += NotOnOffer(item, matched.filter { !it.onOffer }.minByOrNull { it.price })
+        }
+        for (p in offers) {
+            offerProducts[p.id] = p
+            labelsByOffer.getOrPut(p.id) { mutableListOf() } += item.label
+            idsByOffer.getOrPut(p.id) { mutableListOf() } += item.id
+        }
+    }
+
+    val deals = labelsByOffer.map { (id, labels) ->
+        val p = offerProducts.getValue(id)
+        val until = p.offerValidUntil?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: runningFlyer.filter { FlyerMatcher.matches(it, p) }.minOfOrNull { it.to }?.let(LocalDate::parse)
+        DealCard(p, discountPercent(p), offerCondition(p.offerText), labels, idsByOffer[id].orEmpty(), validUntil = until)
+    }.sortedWith(compareBy<DealCard>({ -(it.discountPercent ?: -1) }, { it.product.name }))
+
+    val soon = upcoming.values.sortedWith(compareBy<DealCard>({ it.startsOn }, { -(it.discountPercent ?: -1) }))
+    return DealsContent(deals, notOnOffer, soon)
+}
+
+/**
+ * Name with the brand in front when the store's name leaves it out: PENNY
+ * writes "Original, Zero od. Fanta" with brand "Coca-Cola".
+ */
+fun displayName(product: Product): String {
+    val brand = product.brand?.trim().orEmpty()
+    if (brand.isEmpty()) return product.name
+    val name = TextNorm.normalize(product.name)
+    val brandWords = TextNorm.normalize(brand).split(' ')
+    return if (brandWords.any { it.length > 2 && it in name }) product.name else "$brand ${product.name}"
+}
+
+/** A flyer offer shown as a card, with our product's name and size. */
+private fun upcomingCard(offer: FlyerOffer, product: Product, item: WatchItem): DealCard {
+    val p = product.copy(price = offer.price, regularPrice = offer.oldPrice, onOffer = true, offerText = null, offerValidUntil = offer.to)
+    return DealCard(
+        product = p,
+        discountPercent = discountPercent(p),
+        condition = null,
+        forItems = listOf(item.label),
+        forItemIds = listOf(item.id),
+        validUntil = LocalDate.parse(offer.to),
+        startsOn = LocalDate.parse(offer.from),
+    )
+}

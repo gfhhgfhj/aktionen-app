@@ -178,3 +178,193 @@ work for us (see below).
   price history, if wanted, has to be kept by the app (phase 4).
 - Not yet verified: that SPAR also answers mobile-network IPs (carrier NAT).
   Test on the phone early in phase 3.
+
+## 2026-12-13: Android app skeleton
+- **Toolchain:** AGP 9.5.3 with built-in Kotlin (Kotlin 2.5.0 pinned in the root
+  build file), Gradle 9.9.4 (wrapper jar checked against Gradle's published
+  SHA-256, distribution pinned by `distributionSha256Sum`), compileSdk/targetSdk
+  37, minSdk 26, Java 17 bytecode. Builds with the JDK bundled with Android Studio.
+- **Libraries:** Compose BOM 2026.09.00 (Compose 1.12.1) + Material 3, Navigation Compose with
+  type-safe `@Serializable` routes, Room 2.8 (KSP, schemas exported to
+  `android/app/schemas/` and committed for later migrations), kotlinx.serialization
+  for the JSON models and Room's list converter. No Hilt: one small
+  `AppContainer` built in `AktionenApp` does the dependency injection.
+- **Per-app language:** AppCompat's `AppCompatDelegate.setApplicationLocales`
+  (so `MainActivity` is an `AppCompatActivity`, with an AppCompat window theme).
+  On Android 13+ it's stored by the system, which also shows the app in
+  "App languages". Below 13, `AppLocalesMetadataHolderService` with
+  `autoStoreLocales` stores it. There is no preference of our own.
+  `generateLocaleConfig` builds the locale list from `values` (en) and
+  `values-de`.
+- **Readable by default:** fixed high-contrast colors (red = Aktion), no dynamic
+  wallpaper colors; typography raised so body text is 18sp and buttons 18sp
+  (first 20sp, lowered after testing: search results did not fit with the keyboard open);
+  all in sp, so the phone's font size setting scales it further. Touch targets
+  ≥ 64dp for the main actions.
+- **German copy** uses "du" (like the Austrian chains' own apps). Settings say
+  "Wie am Handy" instead of "System", which is clearer for non-technical users.
+- **Room entities:** `WatchItem` gets `autoMatch` (default on, see the SPAR
+  offers-only decision). `SeenOffer` is keyed by (productId, price) because BILLA
+  and SPAR have no end dates.
+- **App id** `at.aktionen.app` (sideloaded only, never published).
+- **Compose is pinned to 1.12.1** (BOM 2026.09.00): Compose 1.13 requires
+  compileSdk 37.1 (`minCompileMinorSdk=1` in its AAR metadata), and only the
+  android-37.0 platform is installed. To upgrade, install "Android 37.1" (or newer)
+  in Android Studio's SDK Manager, then raise `composeBom` and set the minor
+  compileSdk.
+
+## 2026-12-13: Watchlist add flow and home screen
+- **The app downloads `products.json` + `meta.json`** (not `offers.json`): the
+  add flow searches the whole range and "Nicht in Aktion" needs BILLA's regular
+  prices. It's cached in `filesDir/data`, re-checked when older than 3 hours or
+  on pull-to-refresh, with ETags so an unchanged 5 MB file costs one 304
+  request. Plain `HttpURLConnection`, no HTTP library. `offers.json` is for the
+  daily background check (step 6).
+- **SPAR is not in the app yet.** Fetching SPAR on the phone comes with the
+  WorkManager job (step 6). Until then the add flow shows BILLA and PENNY only.
+- **Matching** (`data/match/Matching.kt`, unit tested): lowercase, accents
+  stripped (ä→a, ß→ss), punctuation to spaces; every query word must occur in
+  brand + name (substring, so "milch" finds "Vollmilch"; also checked without
+  spaces, so "cocacola" works). A size in the query ("1,5l", "1500ml") must
+  equal the product's size; the quantity parser is a port of the scraper's.
+- **Saving a search:** ticked products always count. If some are ticked, the
+  shown but unticked results are stored as `excludedProductIds` (Room v2,
+  auto-migration) so other sizes don't creep in. Auto-match stays on, so new
+  products that fit the words (next week's PENNY/SPAR offers) count. If nothing
+  is ticked, every match counts.
+- **Delete** is a trash button on each row with "Rückgängig" in a snackbar,
+  instead of swipe/long-press: visible and easy to hit for Mama.
+- **Home cards** are one per offer product (deduplicated across watch items),
+  best percentage first; offers without a percentage ("1+1 gratis") last. The
+  store's condition text is shown without its leading "-25%". PENNY offers past
+  their end date are hidden even if the cached file is old. "Zuletzt
+  aktualisiert" uses `meta.generatedAt` (when the data was scraped).
+- **Formatting:** German UI uses de-AT ("€ 1,29", "Sa, 19.12."), English uses
+  en-GB ("€1.29", "Sat, 19 Dec"), via `NumberFormat`/`java.time`.
+- No product images yet (would need an image library); store badges in the
+  chains' colors instead.
+- **Add screen while typing:** the Save button hides while the keyboard is open,
+  and the search box uses a placeholder instead of a floating label, so the
+  results get the room.
+
+## 2026-12-13: Daily job, notifications, SPAR on the phone
+- **SPAR works from the phone** (home Wi-Fi in Austria): 52 pages, 1,664 items,
+  about 90 s. Fetched at most every 12 h when the app opens, every hour at
+  most on pull-to-refresh, and by the daily job. Kept in `files/data/spar.json`;
+  dropped from the screens after 3 days without a successful fetch. The very
+  first try on the phone failed without a logged reason; the fetcher now
+  decodes item by item (one odd item can't break a run) and logs the error.
+  Still untested: mobile data (carrier NAT).
+- **The daily job downloads products.json, not offers.json** (the prompt said
+  offers.json): GitHub serves it gzipped (~0.7 MB), and one data source keeps
+  the home screen and the notifications in agreement.
+- **WorkManager:** one unique periodic job, every 24 h, first run at the next
+  chosen full hour (default 08:00; choices 07, 08, 09, 12, 17, 19 in Settings),
+  needs a network connection. Android may start it later, never earlier.
+  Turning messages off cancels it; changing the time reschedules it.
+- **Once per offer:** `SeenOffer` (product + price). Nothing is marked seen
+  while notifications are blocked, so the first allowed run tells about the
+  current offers. Seen entries are kept 60 days.
+- **One new offer → one notification with details; several → one summary**
+  ("3 Produkte deiner Liste sind in Aktion", inbox style, up to 6 lines).
+  Tapping opens the app on "Aktionen" (no product detail screen yet; step 7).
+- **Permission (Android 13+):** a card on "Aktionen" explains first, then
+  Android's dialog. "Nein, danke" turns messages off and hides the card for
+  good; Settings can turn them back on, and if the phone blocks them, Settings
+  shows a button to the system's notification page.
+- **Language in the background:** Android 13+ gives the job the per-app
+  language. For older phones the app keeps its own copy of the choice
+  (`AppSettings.languageTag`), because AppCompat only knows it once an
+  activity runs.
+
+## 2026-12-13: Watch exactly the ticked products (replaces auto-match)
+- **Decided by the owner:** a list item watches only the products ticked in
+  the add flow, e.g. BILLA's Coca-Cola Zero 1,5 l, and nothing else. Auto-match
+  had pulled in every SPAR Coca-Cola (SPAR wasn't loaded when the item was
+  saved, so all of them counted as "new"). Save needs at least one tick.
+  Room v3 migration turns auto-match off for every item that has ticks; the
+  `autoMatch`/`excludedProductIds` columns stay for old items without ticks.
+- **Trade-off:** SPAR and PENNY only publish products while they are on offer,
+  so a SPAR/PENNY product can only be ticked while it is on offer. Their
+  product ids stay the same, so a ticked one is recognised the next time it
+  is on offer.
+- **SPAR runs as WorkManager work** (`SparRefreshWorker`, unique, needs a
+  network, retries twice after 10/20 min), not in the app's own coroutine:
+  tested on the phone with the app sent to the background after 5 s; all 52
+  pages came through. The very first failure was most likely the app being
+  backgrounded mid-fetch.
+- **Daily job and SPAR:** the job waits for BILLA/PENNY and SPAR before it
+  notifies. If SPAR fails, BILLA/PENNY offers are notified and the job retries
+  after 15, 30 and 60 min; those runs notify only the SPAR offers.
+- **Settings:** messages are the first section. The switch shows the real
+  state (on in the app and allowed by the phone); turning it on asks Android
+  for permission, or opens the phone's notification settings if needed.
+
+## 2026-12-13: SPAR's whole range in the add flow; PENNY stays offers-only
+- SPAR's search API (`query=<words>` without the `inAngebot` filter) covers
+  the full range (~43,500 products, with normal prices). The add screen asks
+  it live, 600 ms after typing stops, at most 2 pages (64 hits), so any SPAR
+  product can be ticked, on offer or not. A size in the search ("1,5l") is
+  filtered on the phone, since SPAR's search ignores it.
+- Ticked SPAR products are stored in `spar_picked.json` and shown as "not on
+  offer" until the daily offers fetch finds the same id on offer.
+- No full download of SPAR's range: 1,361 pages would be far from polite.
+- PENNY: its API only lists the ~500 current offers and has no search, so
+  PENNY products can only be ticked while on offer. Owner decided to leave
+  PENNY like that.
+
+## 2026-12-13: Product detail (step 7)
+- The detail page is per list item (what the user thinks of as "a product"):
+  every ticked product, grouped BILLA → SPAR → PENNY, cheapest marked. Opened
+  from a deal card, a "not on offer" row, a list row, or a notification for
+  a single offer (summary notifications still open the offers).
+- Chart: a hand-drawn step line (Compose Canvas, no chart library) for one
+  product at a time, chosen by tapping its row; one line per product would
+  be unreadable on a small phone. Highest/lowest price on the left, first
+  date and "Today" underneath, a spoken summary for TalkBack.
+- Under 7 days of data and a single price, only a short "the chart fills up"
+  text is shown instead of an empty chart.
+- History: BILLA/PENNY from the scraper's history in products.json. SPAR has
+  none there, so the phone records it (`spar_history.json`, change points,
+  90 days, same rules as scraper/src/history.ts) at every SPAR fetch and
+  when a SPAR product is ticked.
+- Ticked PENNY products are now remembered like SPAR ones (`picked.json`),
+  so they stay on the detail page with their last normal price when PENNY
+  stops listing them.
+
+## 2026-12-13: Upcoming offers via marktguru (flyers)
+- BILLA's shop and SPAR's search have no offer dates and nothing about next
+  week; BILLA's site only has its current flyer as PDF, SPAR's flyer page
+  refuses automated requests. marktguru.at (flyer app) lists BILLA, SPAR and
+  PENNY flyer offers with start/end dates, so the owner chose it.
+- Not an official API: the app reads the website's public keys from its home
+  page on every run (nothing stored in the repo) and calls the same search
+  the website uses. If it breaks, flyer data is simply missing; nothing else
+  depends on it.
+- Runs on the phone (`FlyerRepository`, `FlyerRefreshWorker`), not in the
+  scraper: only the brands of ticked products are searched (one request per
+  brand, max 15, 1.5 s apart), so the list stays private. At most every 12 h,
+  plus the daily job; zip code 1010 (Vienna).
+- Matching (`FlyerMatcher`): same store chain (BILLA PLUS → BILLA, EUROSPAR/
+  INTERSPAR/SPAR-Gourmet → SPAR), same brand, same size, and "div. Sorten" or
+  one of the product's own words. A BILLA flyer link to the exact shop
+  product counts directly. "div. Sorten" can flag a flavour not bought.
+- Uses: "Bald in Aktion" section on Deals, end dates on BILLA/SPAR cards,
+  and upcoming offers in the daily notification (once; same seen key as the
+  later live offer, so it isn't announced twice).
+- Lead time: PENNY's own data has next week's offers ~4 days early, but
+  marktguru only gets a chain's flyer once the chain publishes it (BILLA/SPAR
+  likely Tue/Wed for Thursday). On 13 Dec only Lidl's 16 Dec offers were
+  already in. Not yet seen live for BILLA/SPAR.
+
+## 2026-12-13: Step 8, release
+- German copy reviewed: no technical hints (pull-to-refresh hint removed),
+  every sentence with a subject, concrete help on errors ("WLAN oder mobile
+  Daten"). Font sizes stay as settled earlier.
+- Release signing key lives outside the repo in `~/aktionen-app-signing/`
+  (keystore + `keystore.properties`); Gradle reads it from there or from
+  `-PaktionenSigning=<path>`. Without it, release builds are unsigned. Losing
+  the key means updates can't be installed over the app, so it must be
+  backed up. Install steps: docs/INSTALL.md.
+- No R8/minify: the APK is ~10 MB, and kotlinx.serialization + Room would
+  need keep rules for little gain on a sideloaded family app.
