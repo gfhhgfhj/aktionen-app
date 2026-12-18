@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import at.aktionen.app.data.CatalogRepository
 import at.aktionen.app.data.WatchlistRepository
+import at.aktionen.app.data.flyer.FlyerRepository
 import at.aktionen.app.ui.container
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,13 +29,14 @@ class ItemDetailViewModel(
     itemId: Long,
     watchlist: WatchlistRepository,
     catalogRepository: CatalogRepository,
+    flyerRepository: FlyerRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<DetailState> = combine(watchlist.item(itemId), catalogRepository.catalog) { item, catalog ->
+    val state: StateFlow<DetailState> = combine(watchlist.item(itemId), catalogRepository.catalog, flyerRepository.offers) { item, catalog, flyer ->
         when {
             item == null -> DetailState.Gone
             catalog == null -> DetailState.Loading
-            else -> LocalDate.now(VIENNA).let { today -> DetailState.Ready(buildDetail(item, catalog.index, today), today) }
+            else -> LocalDate.now(VIENNA).let { today -> DetailState.Ready(buildDetail(item, catalog.index, today, flyer), today) }
         }
     }
         .flowOn(Dispatchers.Default)
@@ -48,7 +50,7 @@ class ItemDetailViewModel(
         private val VIENNA: ZoneId = ZoneId.of("Europe/Vienna")
 
         fun factory(itemId: Long): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ItemDetailViewModel(itemId, container.watchlistRepository, container.catalogRepository) }
+            initializer { ItemDetailViewModel(itemId, container.watchlistRepository, container.catalogRepository, container.flyerRepository) }
         }
     }
 }

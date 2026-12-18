@@ -413,3 +413,14 @@ work for us (see below).
   can't make the data worse. Can be tried by hand: "Run workflow" with
   "retry" ticked.
 - If the block lasts for days, fetch BILLA and PENNY in the app like SPAR.
+
+## 2026-12-18: Flyer-only offers
+
+- BILLA runs flyer offers its online shop doesn't show (Cola 1,5 l "div.
+  Sorten" -50 %, 17.–24.12.: the shop API said 2,49 with `inPromotion:
+  false`). The app already had the flyer (marktguru) but used running flyer
+  offers only for end dates, so these vanished on their first day.
+- Now a product that isn't on offer online but is cheaper in a running flyer
+  offer takes the flyer price and end date (`Product.withFlyerPrice`), on
+  every screen and in the notification. Flyers are only searched for the
+  brands on the list, so the Prices tab shows flyer prices only for those.

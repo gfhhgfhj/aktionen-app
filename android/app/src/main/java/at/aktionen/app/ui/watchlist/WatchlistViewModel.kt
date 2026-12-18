@@ -8,6 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import at.aktionen.app.data.CatalogRepository
 import at.aktionen.app.data.WatchlistRepository
 import at.aktionen.app.data.db.WatchItem
+import at.aktionen.app.data.flyer.FlyerRepository
+import at.aktionen.app.ui.deals.runsOn
+import at.aktionen.app.ui.deals.withFlyerPrice
 import at.aktionen.app.ui.container
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +19,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** A list item with a photo of one of its ticked products and whether any is on offer. */
 data class WatchRow(val item: WatchItem, val imageUrl: String?, val onOffer: Boolean)
@@ -23,15 +28,17 @@ data class WatchRow(val item: WatchItem, val imageUrl: String?, val onOffer: Boo
 class WatchlistViewModel(
     private val repository: WatchlistRepository,
     catalogRepository: CatalogRepository,
+    flyerRepository: FlyerRepository,
 ) : ViewModel() {
-    val rows: StateFlow<List<WatchRow>?> = combine(repository.items, catalogRepository.catalog) { items, catalog ->
+    val rows: StateFlow<List<WatchRow>?> = combine(repository.items, catalogRepository.catalog, flyerRepository.offers) { items, catalog, flyer ->
+        val today = LocalDate.now(VIENNA)
         val byId = catalog?.products?.associateBy { it.id }.orEmpty()
         items.map { item ->
             val products = item.matchedProductIds.mapNotNull { byId[it] }
             WatchRow(
                 item = item,
                 imageUrl = products.firstNotNullOfOrNull { it.imageUrl },
-                onOffer = products.any { it.onOffer },
+                onOffer = products.any { it.withFlyerPrice(flyer, today).runsOn(today) },
             )
         }
     }
@@ -48,8 +55,10 @@ class WatchlistViewModel(
     }
 
     companion object {
+        private val VIENNA: ZoneId = ZoneId.of("Europe/Vienna")
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { WatchlistViewModel(container.watchlistRepository, container.catalogRepository) }
+            initializer { WatchlistViewModel(container.watchlistRepository, container.catalogRepository, container.flyerRepository) }
         }
     }
 }

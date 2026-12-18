@@ -14,11 +14,15 @@ import at.aktionen.app.ui.add.ProductSearch
 import at.aktionen.app.ui.add.SearchState
 import at.aktionen.app.ui.container
 import at.aktionen.app.ui.deals.displayName
+import at.aktionen.app.ui.deals.withFlyerPrice
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * "Preise": look up any product's current price at BILLA, SPAR and PENNY
@@ -31,7 +35,12 @@ class PriceSearchViewModel(
 ) : ViewModel() {
     private val search = ProductSearch(viewModelScope, catalogRepository)
     val query: StateFlow<String> = search.query
-    val results: StateFlow<SearchState> = search.results
+    /** Search results, with this week's flyer prices where the online shop has none. */
+    val results: StateFlow<SearchState> = combine(search.results, flyerRepository.offers) { state, flyer ->
+        if (state !is SearchState.Results || flyer.isEmpty()) return@combine state
+        val today = LocalDate.now(VIENNA)
+        state.copy(groups = state.groups.map { g -> g.copy(products = g.products.map { it.withFlyerPrice(flyer, today) }) })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchState.Loading)
 
     /** Ids of products already watched, to show "Schon auf deiner Liste". */
     val watchedIds: StateFlow<Set<String>> = watchlist.items
@@ -47,7 +56,10 @@ class PriceSearchViewModel(
     fun retry() = search.retry()
 
     /** Puts exactly this product on the list, named as the store names it. */
-    fun addToList(product: Product) {
+    fun addToList(shown: Product) {
+        // Save the shop's own data, not the flyer price shown on screen.
+        val product = (search.results.value as? SearchState.Results)?.groups
+            ?.firstNotNullOfOrNull { g -> g.products.firstOrNull { it.id == shown.id } } ?: shown
         viewModelScope.launch {
             catalogRepository.rememberPicked(listOf(product))
             val name = displayName(product)
@@ -59,6 +71,8 @@ class PriceSearchViewModel(
     }
 
     companion object {
+        private val VIENNA: ZoneId = ZoneId.of("Europe/Vienna")
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer { PriceSearchViewModel(container.catalogRepository, container.watchlistRepository, container.flyerRepository) }
         }

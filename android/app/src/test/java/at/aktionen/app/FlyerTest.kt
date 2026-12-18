@@ -73,4 +73,28 @@ class FlyerTest {
         assertEquals(50, soon.discountPercent)
         assertEquals(listOf(7L), soon.forItemIds)
     }
+
+    @Test
+    fun runningFlyerOfferShowsEvenIfTheShopHasNoDiscount() {
+        // 18 Dec: the BILLA flyer has Cola 1,5 l for 1,24 (17.-23.12.), the
+        // online shop still says 2,49 with no offer.
+        val today = LocalDate.of(2026, 12, 18)
+        val flyer = MarktguruMapper.parse(json)
+        val cola = prod("billa:00-769750", StoreId.BILLA, "Coca Cola")
+        val other = prod("billa:00-726805", StoreId.BILLA, "Coca Cola", qty = 1.0)
+        val items = listOf(WatchItem(id = 7, label = "Cola", query = "cola", matchedProductIds = listOf(cola.id, other.id)))
+        val content = buildDeals(items, SearchIndex(listOf(cola, other)), today, flyer)
+        val deal = content.deals.single() // BILLA + BILLA PLUS = one card; the 1 l has no offer
+        assertEquals("billa:00-769750", deal.product.id)
+        assertEquals(1.24, deal.product.price, 0.001)
+        assertEquals(2.49, deal.product.regularPrice!!, 0.001)
+        assertEquals(50, deal.discountPercent)
+        assertEquals(LocalDate.of(2026, 12, 23), deal.validUntil)
+        assertTrue(content.notOnOffer.isEmpty())
+        assertTrue(content.upcoming.isEmpty())
+
+        // After the flyer week it's gone again.
+        val later = buildDeals(items, SearchIndex(listOf(cola, other)), LocalDate.of(2026, 12, 24), flyer)
+        assertTrue(later.deals.isEmpty())
+    }
 }

@@ -1,5 +1,23 @@
 # Changelog / Änderungen
 
+## 1.2.0 (18.12.2026)
+
+**Deutsch**
+- Aktionen, die es nur im BILLA-Flugblatt gibt (nicht im Online-Shop), werden
+  jetzt angezeigt, z. B. Coca-Cola 1,5 l um € 1,24 statt € 2,49. Vorher sah
+  man sie nur als „bald“, und am ersten Tag verschwanden sie.
+- Diese Flugblatt-Preise gelten überall: Aktionen, Benachrichtigung,
+  Meine Liste, Produktseite und Preise.
+
+**English**
+- Offers that are only in BILLA's flyer (not in the online shop) now show up,
+  e.g. Coca-Cola 1.5 l for €1.24 instead of €2.49. Before, they only appeared
+  as "upcoming" and vanished on their first day.
+- These flyer prices are used everywhere: Deals, the notification, My list,
+  the product page and Prices.
+
+Update: install the new APK over the old one. Your list is kept.
+
 ## 1.1.0 (13.12.2026)
 
 **Deutsch**

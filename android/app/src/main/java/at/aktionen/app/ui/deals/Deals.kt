@@ -90,7 +90,16 @@ fun buildDeals(
             upcoming[key] = prev?.copy(forItems = prev.forItems + item.label, forItemIds = prev.forItemIds + item.id)
                 ?: upcomingCard(offer, product, item)
         }
-        val offers = matched.filter { it.runsOn(today) }
+        // Online offers, plus flyer-only offers running today (BILLA often has
+        // a flyer price the online shop doesn't show, e.g. Cola 1,5 l -50 %).
+        val online = matched.filter { it.runsOn(today) }
+        val onlineIds = online.mapTo(HashSet()) { it.id }
+        val fromFlyer = matched.filter { it.id !in onlineIds }.mapNotNull { p ->
+            runningFlyer.filter { FlyerMatcher.matches(it, p) && it.price < p.price }
+                .minByOrNull { it.price }
+                ?.let { flyerPrice(p, it) }
+        }
+        val offers = online + fromFlyer
         if (offers.isEmpty()) {
             notOnOffer += NotOnOffer(item, matched.filter { !it.onOffer }.minByOrNull { it.price })
         }
@@ -124,9 +133,27 @@ fun displayName(product: Product): String {
     return if (brandWords.any { it.length > 2 && it in name }) product.name else "$brand ${product.name}"
 }
 
+/**
+ * The product at today's flyer price when the flyer is cheaper and the online
+ * shop shows no offer: BILLA often has flyer prices its shop doesn't (e.g.
+ * Cola 1,5 l -50 %). Otherwise the product unchanged.
+ */
+fun Product.withFlyerPrice(flyer: List<FlyerOffer>, today: LocalDate): Product {
+    if (runsOn(today)) return this
+    val day = today.toString()
+    val offer = flyer
+        .filter { it.from <= day && it.to >= day && it.price < price && FlyerMatcher.matches(it, this) }
+        .minByOrNull { it.price } ?: return this
+    return flyerPrice(this, offer)
+}
+
+/** Our product at a flyer's price, valid until the flyer's last day. */
+private fun flyerPrice(product: Product, offer: FlyerOffer): Product =
+    product.copy(price = offer.price, regularPrice = offer.oldPrice ?: product.price, onOffer = true, offerText = null, offerValidUntil = offer.to)
+
 /** A flyer offer shown as a card, with our product's name and size. */
 private fun upcomingCard(offer: FlyerOffer, product: Product, item: WatchItem): DealCard {
-    val p = product.copy(price = offer.price, regularPrice = offer.oldPrice, onOffer = true, offerText = null, offerValidUntil = offer.to)
+    val p = flyerPrice(product, offer)
     return DealCard(
         product = p,
         discountPercent = discountPercent(p),
