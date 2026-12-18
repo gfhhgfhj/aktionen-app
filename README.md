@@ -33,7 +33,8 @@ German first (English too).
 
 - **Scraper** (`/scraper`): fetches prices and promotion flags once a day,
   normalizes them (`"6x0,5l"` → 3 l), keeps 90 days of price history and
-  commits the result to `/data`.
+  commits the result to `/data`. If the stores block the run, a retry at
+  13:17 UTC tries again.
 - **Data** (`/data`): plain JSON, served for free straight from this repo.
 - **App** (`/android`): Kotlin + Jetpack Compose. Compares the offers with your
   watchlist and sends a local notification for each *new* offer. SPAR blocks

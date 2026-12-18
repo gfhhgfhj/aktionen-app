@@ -400,3 +400,16 @@ work for us (see below).
   on a red gradient, with a one-color version for Android's themed icons. The
   start screen uses the app's own page color in light and dark mode, so there
   is no white or black flash while the app opens.
+
+## 2026-12-18: Afternoon retry of the daily scrape
+
+- On 18 Dec BILLA and PENNY answered "403 Forbidden" to the GitHub server the
+  morning run landed on; the same requests worked from home and on a re-run.
+  The block is per server and temporary, so moving the fetch into the app
+  (as for SPAR) isn't needed yet.
+- A second scheduled run at 13:17 UTC scrapes only if today's data is
+  missing or a store failed (`scraper/src/retry.ts`). It keeps its result
+  only if every store that worked in the morning worked again, so a retry
+  can't make the data worse. Can be tried by hand: "Run workflow" with
+  "retry" ticked.
+- If the block lasts for days, fetch BILLA and PENNY in the app like SPAR.
