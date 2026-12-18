@@ -1,12 +1,23 @@
 # Daily price update: runs the scraper and commits /data.
 # 05:00 UTC = 06:00 in Vienna in winter, 07:00 in summer. GitHub may start
 # scheduled runs a few minutes late.
+#
+# The 13:17 UTC run is a retry: BILLA and PENNY sometimes block single GitHub
+# servers for a while. It only scrapes if this morning's data is missing or a
+# store failed, and only keeps its result if it covers at least the stores
+# the morning run got (scraper/src/retry.ts).
 name: Daily scrape
 
 on:
   schedule:
     - cron: "0 5 * * *"
+    - cron: "17 13 * * *" # retry
   workflow_dispatch: # "Run workflow" button in the Actions tab
+    inputs:
+      retry:
+        description: "Run as the afternoon retry (only scrapes if today's data is missing or incomplete)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # needed to push the data commit
@@ -14,6 +25,9 @@ permissions:
 concurrency:
   group: scrape
   cancel-in-progress: false
+
+env:
+  IS_RETRY: ${{ github.event.schedule == '17 13 * * *' || inputs.retry == true }}
 
 jobs:
   scrape:
@@ -33,13 +47,33 @@ jobs:
 
       - run: npm ci
 
+      - name: Retry needed?
+        id: check
+        if: env.IS_RETRY == 'true'
+        run: npm run -s retry -- check | tee /dev/stderr | grep "^run=" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests
+        if: steps.check.outputs.run != 'false'
         run: npm test
 
+      - name: Remember this morning's result
+        if: env.IS_RETRY == 'true' && steps.check.outputs.run == 'true'
+        run: cp ../data/meta.json "$RUNNER_TEMP/meta-before.json" || true
+
       - name: Scrape BILLA and PENNY (SPAR is fetched by the app)
+        if: steps.check.outputs.run != 'false'
         run: npm run scrape
 
+      - name: Keep the morning data if the retry got less
+        if: env.IS_RETRY == 'true' && steps.check.outputs.run == 'true'
+        run: |
+          if ! npm run -s retry -- guard "$RUNNER_TEMP/meta-before.json"; then
+            git checkout -- ../data
+            exit 1
+          fi
+
       - name: Commit updated data
+        if: steps.check.outputs.run != 'false'
         working-directory: .
         run: |
           git config user.name "github-actions[bot]"

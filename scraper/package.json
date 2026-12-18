@@ -9,6 +9,7 @@
   },
   "scripts": {
     "scrape": "tsx src/index.ts",
+    "retry": "tsx src/retry.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
