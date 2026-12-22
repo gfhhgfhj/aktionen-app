@@ -18,7 +18,7 @@ class UpdateTest {
         val info = Releases.parse(release("https://github.com/gfhhgfhj/aktionen-app/releases/download/v1.4.0/Aktionen-1.4.0.apk"))!!
         assertEquals("1.4.0", info.version)
         assertEquals("abc", info.sha256)
-        assertEquals(listOf("Neu: Erste Zeile.", "Zweite."), Releases.notes(info.notes, german = true))
+        assertEquals(listOf("Neu", "Zweite."), Releases.notes(info.notes, german = true))
         assertEquals(listOf("First."), Releases.notes(info.notes, german = false))
     }
 

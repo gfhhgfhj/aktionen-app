@@ -1,5 +1,20 @@
 # Changelog / Änderungen
 
+## 1.4.1 (22.12.2026)
+
+**Deutsch**
+- **Updates mit einem Tipp:** Ab Android 12 installiert sich eine neue Version
+  meist ohne weitere Fragen. Die App schließt sich dabei, danach einfach wieder
+  aufmachen.
+- **Kürzerer Hinweis:** Der Hinweis auf eine neue Version braucht weniger Platz.
+
+**English**
+- **Updates with one tap:** from Android 12 on, a new version usually installs
+  without further questions. The app closes while it does; just open it again.
+- **Shorter notice:** the card about a new version takes up less space.
+
+Update: install the new APK over the old one. Your list is kept.
+
 ## 1.4.0 (22.12.2026)
 
 **Deutsch**

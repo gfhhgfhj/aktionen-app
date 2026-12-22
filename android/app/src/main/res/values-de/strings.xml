@@ -154,9 +154,10 @@
     <!-- 1.4: Updates, Produkte ändern, Preis pro Liter -->
     <string name="update_title">Es gibt eine neue Version</string>
     <string name="update_button">Aktualisieren</string>
-    <string name="update_list_kept">Deine Liste bleibt erhalten.</string>
+    <string name="update_list_kept">Die App schließt sich dabei. Mach sie danach einfach wieder auf. Deine Liste bleibt erhalten.</string>
     <string name="update_downloading">Wird geladen … %1$s</string>
-    <string name="update_ready">Fertig geladen. Tipp auf „Installieren“ und bestätige es auch im nächsten Fenster.</string>
+    <string name="update_ready">Die neue Version ist geladen. Tipp auf „Installieren“.</string>
+    <string name="update_installing">Wird installiert … Die App schließt sich gleich. Mach sie dann wieder auf.</string>
     <string name="update_install">Installieren</string>
     <string name="update_failed">Das hat nicht geklappt. Prüf dein Internet und versuch es noch einmal.</string>
     <string name="update_allow_title">Einmal erlauben</string>

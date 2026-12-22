@@ -64,16 +64,22 @@ object Releases {
         return false
     }
 
+    private val heading = Regex("^\\*\\*(.+?)\\*\\*")
+
     private fun numbers(version: String): List<Int>? =
         version.split('.').map { it.toIntOrNull() ?: return null }
 
-    /** The bullet points of the German or English part, without Markdown. */
+    /**
+     * The bullet points of the German or English part, short enough for the
+     * card: only the bold heading if a point has one ("**Produkte ändern:** …").
+     */
     fun notes(body: String, german: Boolean): List<String> {
         val part = body.replace("\r\n", "\n")
             .substringAfter(if (german) "**Deutsch**" else "**English**", "")
             .substringBefore("\n\n")
         return part.split(Regex("(?m)^- ")).drop(1)
-            .map { it.replace("**", "").replace(Regex("\\s+"), " ").trim() }
+            .map { it.replace(Regex("\\s+"), " ").trim() }
+            .map { heading.find(it)?.groupValues?.get(1)?.trimEnd(':', ' ') ?: it.replace("**", "") }
             .filter { it.isNotEmpty() }
     }
 }

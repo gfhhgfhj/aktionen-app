@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import at.aktionen.app.R
@@ -41,6 +42,7 @@ fun UpdateCard(state: UpdateState, onUpdate: () -> Unit, modifier: Modifier = Mo
         UpdateState.None -> return
         is UpdateState.Available -> state.info
         is UpdateState.Downloading -> state.info
+        is UpdateState.Installing -> state.info
         is UpdateState.Ready -> state.info
     }
     val context = LocalContext.current
@@ -85,18 +87,22 @@ fun UpdateCard(state: UpdateState, onUpdate: () -> Unit, modifier: Modifier = Mo
                     Text(stringResource(R.string.update_downloading, percent), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
                 }
+                is UpdateState.Installing -> {
+                    Text(stringResource(R.string.update_installing), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
                 is UpdateState.Ready -> Text(stringResource(R.string.update_ready), style = MaterialTheme.typography.bodyMedium)
                 else -> {
                     if (state is UpdateState.Available && state.failed) {
                         Text(stringResource(R.string.update_failed), style = MaterialTheme.typography.titleSmall)
                     }
                     Releases.notes(info.notes, german = locale.language == "de").take(MAX_NOTES).forEach {
-                        Text("• $it", style = MaterialTheme.typography.bodyMedium)
+                        Text("• $it", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Text(stringResource(R.string.update_list_kept), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (state !is UpdateState.Downloading) {
+            if (state is UpdateState.Available || state is UpdateState.Ready) {
                 Button(
                     onClick = { if (context.packageManager.canRequestPackageInstalls()) onUpdate() else explain = true },
                     shape = MaterialTheme.shapes.medium,

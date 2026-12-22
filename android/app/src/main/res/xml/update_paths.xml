@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The only folder the installer may read: the downloaded new version. -->
-<paths>
-    <cache-path name="update" path="update/" />
-</paths>

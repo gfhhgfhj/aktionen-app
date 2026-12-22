@@ -456,6 +456,12 @@ work for us (see below).
   So a release must be marked latest, be tagged `vX.Y.Z` and have the APK
   attached; the card shows the first three points of the release text, which
   must keep its **Deutsch** / **English** headings.
+- **1.4.1:** the APK goes to Android through a `PackageInstaller` session
+  (`InstallReceiver` gets the result) with
+  `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, so Android 12+ usually doesn't ask.
+  Tried on the owner's phone: no window at all. Android may still ask, and
+  always does before Android 12. The card shows only the bold heading of each
+  point, so start the important points of a release text with one.
 - **Repeated offers:** `seen_offers` now stores when an offer was last seen
   (column still named `firstSeen`, so no migration). Not seen for more than 4
   days = a new offer. That is longer than a few failed fetches and shorter

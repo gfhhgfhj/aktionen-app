@@ -162,9 +162,10 @@
     <!-- 1.4: updates, editing a list item, price per litre -->
     <string name="update_title">A new version is here</string>
     <string name="update_button">Update</string>
-    <string name="update_list_kept">Your list is kept.</string>
+    <string name="update_list_kept">The app closes while it updates. Just open it again afterwards. Your list is kept.</string>
     <string name="update_downloading">Downloading … %1$s</string>
-    <string name="update_ready">Downloaded. Tap “Install”, and confirm it in the next window too.</string>
+    <string name="update_ready">The new version is downloaded. Tap “Install”.</string>
+    <string name="update_installing">Installing … The app will close. Then open it again.</string>
     <string name="update_install">Install</string>
     <string name="update_failed">That didn\'t work. Check your internet connection and try again.</string>
     <string name="update_allow_title">Allow it once</string>

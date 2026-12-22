@@ -8,6 +8,8 @@
 
     <!-- Installs a new version of this app after the user confirms it (UpdateRepository). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: lets the app update itself without the extra "Install?" window. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:name=".AktionenApp"
@@ -27,16 +29,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Hands the downloaded new version to Android's installer. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.update"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/update_paths" />
-        </provider>
+        <!-- Android reports here how installing the new version went. -->
+        <receiver
+            android:name=".data.update.InstallReceiver"
+            android:exported="false" />
 
         <!-- Stores the per-app language on Android < 13 (AppCompat). -->
         <service

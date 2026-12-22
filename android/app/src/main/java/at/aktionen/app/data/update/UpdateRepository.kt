@@ -1,9 +1,11 @@
 package at.aktionen.app.data.update
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
 import android.util.Log
-import androidx.core.content.FileProvider
 import at.aktionen.app.data.model.DataJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,21 +28,20 @@ sealed interface UpdateState {
     data class Available(val info: UpdateInfo, val failed: Boolean = false) : UpdateState
     /** [progress] from 0 to 1. */
     data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateState
-    /** Downloaded and checked; Android's install window is the next step. */
+    data class Installing(val info: UpdateInfo) : UpdateState
+    /** Downloaded and checked, not installed yet. */
     data class Ready(val info: UpdateInfo) : UpdateState
 }
 
 /**
  * Finds new versions on the GitHub release page and hands the APK to
- * Android's installer. Android asks before it installs, and accepts only an
- * APK signed with the same key as the installed app.
+ * Android's installer, which accepts only an APK signed with the same key as the installed app.
  */
 class UpdateRepository(private val context: Context, private val currentVersion: String = installedVersion(context)) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val infoFile = File(context.filesDir, "update.json")
     private val checkedAtFile = File(context.filesDir, "update_checked_at")
-    /** Shared with the installer, see res/xml/update_paths.xml. */
     private val dir = File(context.cacheDir, "update")
 
     private val _state = MutableStateFlow<UpdateState>(UpdateState.None)
@@ -78,7 +79,7 @@ class UpdateRepository(private val context: Context, private val currentVersion:
         }
     }
 
-    /** Downloads the new version and opens Android's install window. */
+    /** Downloads the new version and installs it. */
     fun downloadAndInstall() {
         scope.launch {
             mutex.withLock {
@@ -89,8 +90,8 @@ class UpdateRepository(private val context: Context, private val currentVersion:
                 }
                 try {
                     if (!isComplete(info)) download(info)
-                    _state.value = UpdateState.Ready(info)
-                    openInstaller(info)
+                    _state.value = UpdateState.Installing(info)
+                    install(info)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -141,13 +142,39 @@ class UpdateRepository(private val context: Context, private val currentVersion:
         }
     }
 
-    private fun openInstaller(info: UpdateInfo) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.update", apk(info))
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
-        )
+    /**
+     * Android installs the new version over this one and closes the app. From
+     * Android 12 an app may update itself without a confirmation; if Android
+     * wants one anyway, [InstallReceiver] shows it.
+     */
+    private fun install(info: UpdateInfo) {
+        val installer = context.packageManager.packageInstaller
+        installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(context.packageName)
+        params.setSize(info.size)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            session.openWrite("app.apk", 0, info.size).use { output ->
+                apk(info).inputStream().use { it.copyTo(output) }
+                session.fsync(output)
+            }
+            // Mutable: Android adds the result to it.
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+            val result = PendingIntent.getBroadcast(context, id, Intent(context, InstallReceiver::class.java), flags)
+            session.commit(result.intentSender)
+        }
+    }
+
+    /** [cancelled]: the user said no in Android's window, so the button just comes back. */
+    fun onInstallFailed(cancelled: Boolean, message: String?) {
+        Log.w(TAG, "install failed (cancelled=$cancelled): $message")
+        val info = (_state.value as? UpdateState.Installing)?.info ?: return
+        _state.value = if (cancelled) UpdateState.Ready(info) else UpdateState.Available(info, failed = true)
     }
 
     private fun open(url: String): HttpURLConnection {
