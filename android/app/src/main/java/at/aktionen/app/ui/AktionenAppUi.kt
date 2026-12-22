@@ -2,7 +2,13 @@ package at.aktionen.app.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,13 +47,14 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import at.aktionen.app.R
@@ -87,29 +94,13 @@ val LocalBottomBarSpace = compositionLocalOf { 16.dp }
 private fun NavDestination?.isOn(routeClass: KClass<*>): Boolean =
     this?.hierarchy?.any { it.hasRoute(routeClass) } == true
 
-@StringRes
-private fun titleFor(destination: NavDestination?): Int = when {
-    destination.isOn(SettingsRoute::class) -> R.string.settings_title
-    destination.isOn(AddProductRoute::class) -> R.string.watchlist_add
-    destination.isOn(ItemDetailRoute::class) -> R.string.detail_title
-    destination.isOn(WatchlistRoute::class) -> R.string.nav_watchlist
-    destination.isOn(PriceSearchRoute::class) -> R.string.nav_search
-    else -> R.string.nav_deals
-}
+private const val SLIDE_MS = 280
+private const val FADE_MS = 140
 
 @Composable
 fun AktionenAppUi(openItemId: Long? = null, onOpenedItem: () -> Unit = {}) {
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
-    // Sub-screens get a back button and no navigation bar.
-    val onSubScreen = destination.isOn(AddProductRoute::class) || destination.isOn(ItemDetailRoute::class) ||
-        destination.isOn(SettingsRoute::class)
     val openItem: (Long) -> Unit = { id -> navController.navigate(ItemDetailRoute(id)) { launchSingleTop = true } }
-
-    // The product page shows the list item's name once it is loaded.
-    // Saved, so it survives a switch between light and dark.
-    var itemTitle by rememberSaveable { mutableStateOf<String?>(null) }
 
     // A tapped notification for one offer opens that list item.
     LaunchedEffect(openItemId) {
@@ -119,61 +110,104 @@ fun AktionenAppUi(openItemId: Long? = null, onOpenedItem: () -> Unit = {}) {
         }
     }
 
+    val main: @Composable (TopLevelDestination, @Composable () -> Unit) -> Unit = { tab, content ->
+        MainPage(
+            tab = tab,
+            onSelect = { item ->
+                navController.navigate(item.route) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            onSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+            content = content,
+        )
+    }
+
+    // Header and bottom bar belong to each page, so a page moves as one piece.
+    // Sub-pages slide in over the page before and out again; tabs change with a
+    // short fade in place (the old tab stays underneath, so nothing flickers).
+    NavHost(
+        navController = navController,
+        startDestination = DealsRoute,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        enterTransition = { if (targetState.destination.isSubPage()) slideInHorizontally(tween(SLIDE_MS)) { it } else fadeIn(tween(FADE_MS)) },
+        exitTransition = {
+            if (targetState.destination.isSubPage()) slideOutHorizontally(tween(SLIDE_MS)) { -it / 4 } else ExitTransition.KeepUntilTransitionsFinished
+        },
+        popEnterTransition = { if (initialState.destination.isSubPage()) slideInHorizontally(tween(SLIDE_MS)) { -it / 4 } else fadeIn(tween(FADE_MS)) },
+        popExitTransition = { if (initialState.destination.isSubPage()) slideOutHorizontally(tween(SLIDE_MS)) { it } else fadeOut(tween(FADE_MS)) },
+    ) {
+        composable<DealsRoute> { main(topLevelDestinations[0]) { DealsScreen(onOpenItem = openItem) } }
+        composable<PriceSearchRoute> { main(topLevelDestinations[1]) { PriceSearchScreen() } }
+        composable<WatchlistRoute> {
+            main(topLevelDestinations[2]) {
+                WatchlistScreen(
+                    onAdd = { navController.navigate(AddProductRoute) { launchSingleTop = true } },
+                    onOpenItem = openItem,
+                )
+            }
+        }
+        composable<AddProductRoute> { entry ->
+            val back = { navController.backFrom(entry) }
+            SubPage(stringResource(R.string.watchlist_add), back) { AddProductScreen(onDone = back) }
+        }
+        composable<SettingsRoute> { entry ->
+            SubPage(stringResource(R.string.settings_title), { navController.backFrom(entry) }) { SettingsScreen() }
+        }
+        composable<ItemDetailRoute> { entry ->
+            val back = { navController.backFrom(entry) }
+            // The list item's name, once it is loaded.
+            var title by rememberSaveable { mutableStateOf("") }
+            SubPage(title, back) {
+                ItemDetailScreen(entry.toRoute<ItemDetailRoute>().itemId, onTitle = { title = it }, onDone = back)
+            }
+        }
+    }
+}
+
+private fun NavDestination.isSubPage(): Boolean =
+    hasRoute(ItemDetailRoute::class) || hasRoute(AddProductRoute::class) || hasRoute(SettingsRoute::class)
+
+/** Goes back once: a second tap while the page is already leaving does nothing. */
+private fun NavController.backFrom(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
+}
+
+/** One of the three tabs: big title, gear button, bottom bar. */
+@Composable
+private fun MainPage(tab: TopLevelDestination, onSelect: (TopLevelDestination) -> Unit, onSettings: () -> Unit, content: @Composable () -> Unit) {
+    Page(
+        topBar = {
+            BandBar(stringResource(tab.label), large = true, end = { BandButton(Icons.Filled.Settings, stringResource(R.string.settings_title), onSettings) })
+        },
+        bottomBar = { BottomBar(isSelected = { it == tab }, onSelect = onSelect) },
+        content = content,
+    )
+}
+
+/** A page opened from a tab: back button, no bottom bar. */
+@Composable
+private fun SubPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Page(
+        topBar = {
+            BandBar(title, large = false, start = { BandButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back), onBack) })
+        },
+        bottomBar = {},
+        content = content,
+    )
+}
+
+@Composable
+private fun Page(topBar: @Composable () -> Unit, bottomBar: @Composable () -> Unit, content: @Composable () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.navigationBars,
-        topBar = {
-            BandBar(
-                title = itemTitle?.takeIf { destination.isOn(ItemDetailRoute::class) } ?: stringResource(titleFor(destination)),
-                large = !onSubScreen,
-                start = if (onSubScreen) {
-                    { BandButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) { navController.popBackStack() } }
-                } else {
-                    null
-                },
-                end = if (!onSubScreen) {
-                    { BandButton(Icons.Filled.Settings, stringResource(R.string.settings_title)) { navController.navigate(SettingsRoute) { launchSingleTop = true } } }
-                } else {
-                    null
-                },
-            )
-        },
-        bottomBar = {
-            if (!onSubScreen) {
-                BottomBar(
-                    isSelected = { destination.isOn(it.routeClass) },
-                    onSelect = { item ->
-                        navController.navigate(item.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                )
-            }
-        },
+        topBar = topBar,
+        bottomBar = bottomBar,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            NavHost(navController = navController, startDestination = DealsRoute, modifier = Modifier.fillMaxSize()) {
-                composable<DealsRoute> { DealsScreen(onOpenItem = openItem) }
-                composable<WatchlistRoute> {
-                    WatchlistScreen(
-                        onAdd = { navController.navigate(AddProductRoute) { launchSingleTop = true } },
-                        onOpenItem = openItem,
-                    )
-                }
-                composable<AddProductRoute> { AddProductScreen(onDone = { navController.popBackStack() }) }
-                composable<SettingsRoute> { SettingsScreen() }
-                composable<PriceSearchRoute> { PriceSearchScreen() }
-                composable<ItemDetailRoute> { entry ->
-                    ItemDetailScreen(
-                        entry.toRoute<ItemDetailRoute>().itemId,
-                        onTitle = { itemTitle = it },
-                        onDone = { navController.popBackStack() },
-                    )
-                }
-            }
-        }
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }
     }
 }
 

@@ -1,5 +1,20 @@
 # Changelog / Änderungen
 
+## 1.3.1 (22.12.2026)
+
+**Deutsch**
+- Schönere Übergänge: Beim Öffnen eines Produkts gleitet die ganze Seite
+  herein und beim Zurückgehen wieder hinaus. Vorher sah man kurz beide Seiten
+  übereinander.
+- Zweimal schnell auf „Zurück“ tippen geht nicht mehr zu weit zurück.
+
+**English**
+- Nicer transitions: opening a product slides the whole page in, and going back
+  slides it out again. Before, both pages showed through each other.
+- Tapping "Back" twice quickly no longer goes back too far.
+
+Update: install the new APK over the old one. Your list is kept.
+
 ## 1.3.0 (22.12.2026)
 
 **Deutsch**

@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -213,7 +214,7 @@ private fun Hero(best: DealCard?, all: List<DealCard>, onOpen: (DealCard) -> Uni
         )
         if (best != null) {
             val p = best.product
-            Column(Modifier.padding(top = 14.dp).clickable(role = Role.Button) { onOpen(best) }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.padding(top = 14.dp).clip(MaterialTheme.shapes.large).clickable(role = Role.Button) { onOpen(best) }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     ProductTile(p.imageUrl, p.store, size = 146.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

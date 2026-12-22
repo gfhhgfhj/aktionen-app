@@ -444,3 +444,5 @@ work for us (see below).
   product page has a delete button (with a question first).
 - Swipe state is not saved per list item: that made an undone delete delete
   the item again.
+- 1.3.1: header and bottom bar belong to each page (`MainPage`, `SubPage`), not
+  to one shared frame, so page transitions move everything as one piece.
