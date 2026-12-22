@@ -1,5 +1,21 @@
 # Changelog / Änderungen
 
+## 1.5.0 (22.12.2026)
+
+**Deutsch**
+- **Bei Google angemeldet:** Google verlangt ab 2027, dass Apps von außerhalb
+  des Play Store angemeldet sind. Dafür hat die App eine neue interne Kennung.
+- **Einmal neu installieren:** Wer schon eine ältere Version hat, installiert
+  diese neu, legt die Liste noch einmal an und löscht dann die alte App. Die
+  alte App kann sich nicht selbst auf diese Version aktualisieren.
+
+**English**
+- **Registered with Google:** from 2027 on, Google requires apps from outside
+  the Play Store to be registered. The app has a new internal ID for that.
+- **Install it once more:** if you have an older version, install this one, add
+  your list again, then delete the old app. The old app can't update itself to
+  this version.
+
 ## 1.4.1 (22.12.2026)
 
 **Deutsch**

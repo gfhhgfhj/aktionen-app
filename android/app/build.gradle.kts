@@ -25,11 +25,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "at.aktionen.app"
+        // Registered with Google (see docs/DECISIONS.md, 1.5.0); never change it.
+        applicationId = "at.aktionen.familie"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

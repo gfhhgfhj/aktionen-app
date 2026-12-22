@@ -206,7 +206,8 @@ work for us (see below).
 - **Room entities:** `WatchItem` gets `autoMatch` (default on, see the SPAR
   offers-only decision). `SeenOffer` is keyed by (productId, price) because BILLA
   and SPAR have no end dates.
-- **App id** `at.aktionen.app` (sideloaded only, never published).
+- **App id** `at.aktionen.app` (sideloaded only, never published). Changed in
+  1.5.0, see below.
 - **Compose was pinned to 1.12.1** (BOM 2026.09.00) until the redesign (see below): Compose 1.13 requires
   compileSdk 37.1 (`minCompileMinorSdk=1` in its AAR metadata), and only the
   android-37.0 platform is installed. To upgrade, install "Android 37.1" (or newer)
@@ -473,3 +474,15 @@ work for us (see below).
   update; older ones can't be recovered.
 - **Editing** changes the same list item; ticked products the data doesn't
   list right now stay ticked.
+
+## 2026-12-22: New app id for Google's developer verification (1.5.0)
+
+- Google rolls out developer verification worldwide from January 2027, also
+  for sideloaded apps. The app is registered in a free "limited distribution"
+  account (Android Developer Console): no fee, no ID, up to 50 phones, and
+  each phone must be authorized once in the console.
+- Such accounts only accept ids never seen on Android, so `at.aktionen.app`
+  was refused. The app id is now `at.aktionen.familie`, registered with our
+  signing key. The Kotlin package and namespace stay `at.aktionen.app`.
+- Android treats it as a different app: older installs can't update to it and
+  the list doesn't carry over. Neither the id nor the key may change again.
