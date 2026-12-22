@@ -50,7 +50,7 @@ data class RefreshStatus(
  * The store data the app works with. Keeps the last download on disk, so
  * the app opens instantly and works offline.
  *
- * - BILLA + PENNY: products.json + meta.json from the repo (about 0.7 MB
+ * - BILLA + PENNY: products.json, penny.json and meta.json from the repo (about 0.7 MB
  *   gzipped), re-checked when older than [MAX_AGE_MS] or on pull-to-refresh.
  * - SPAR: fetched from SPAR's API by the phone (about 80 s, see SparFetcher),
  *   at most every [SPAR_MAX_AGE_MS], and by the daily background job.
@@ -74,6 +74,7 @@ class CatalogRepository(private val context: Context, private val dir: File) {
 
     @Volatile private var scraped: List<Product>? = null
     @Volatile private var meta: Meta? = null
+    @Volatile private var penny: PennyFile = PennyFile()
     @Volatile private var spar: List<Product> = emptyList()
 
     /**
@@ -126,7 +127,7 @@ class CatalogRepository(private val context: Context, private val dir: File) {
     private suspend fun refreshMain(force: Boolean) = mainMutex.withLock {
         loadCacheOnce()
         val checkedAt = readLong(checkedAtFile)
-        if (!force && scraped != null && System.currentTimeMillis() - checkedAt < MAX_AGE_MS) {
+        if (!force && scraped != null && downloader.file(PENNY).exists() && System.currentTimeMillis() - checkedAt < MAX_AGE_MS) {
             _status.update { it.copy(checked = true) }
             return@withLock
         }
@@ -136,7 +137,14 @@ class CatalogRepository(private val context: Context, private val dir: File) {
             withContext(Dispatchers.IO) {
                 val metaChanged = downloader.fetch(META)
                 val productsChanged = downloader.fetch(PRODUCTS)
-                if (metaChanged || productsChanged || scraped == null) readScraped()
+                // An extra: without it, the app still knows today's offers.
+                val pennyChanged = try {
+                    downloader.fetch(PENNY)
+                } catch (e: java.io.IOException) {
+                    Log.w(TAG, "penny.json not loaded: ${e.message}")
+                    false
+                }
+                if (metaChanged || productsChanged || pennyChanged || scraped == null) readScraped()
                 checkedAtFile.writeText(System.currentTimeMillis().toString())
             }
             publish()
@@ -147,6 +155,7 @@ class CatalogRepository(private val context: Context, private val dir: File) {
             if (e is kotlinx.serialization.SerializationException) {
                 downloader.forget(META)
                 downloader.forget(PRODUCTS)
+                downloader.forget(PENNY)
             }
             failed = true
         } finally {
@@ -184,7 +193,8 @@ class CatalogRepository(private val context: Context, private val dir: File) {
     /**
      * Keeps ticked SPAR and PENNY products, so a watched product that is not
      * on offer still shows up ("Nicht in Aktion", with its last known normal
-     * price). The daily data finds it by its id once it is on offer again.
+     * price). SPAR products are found again by their id, PENNY's by brand,
+     * name and size (see [mergePenny]).
      */
     suspend fun rememberPicked(products: List<Product>) {
         val new = products.filter { it.store != StoreId.BILLA }
@@ -217,14 +227,13 @@ class CatalogRepository(private val context: Context, private val dir: File) {
         val history = sparHistory
         fun Product.withSparHistory() = if (store == StoreId.SPAR) copy(history = history[id]?.points.orEmpty()) else this
         val offers = if (sparFresh) spar else emptyList()
-        val listed = HashSet<String>().apply {
-            base.forEach { add(it.id) }
-            offers.forEach { add(it.id) }
-        }
+        val (pennyListed, others) = base.partition { it.store == StoreId.PENNY }
+        val pennyProducts = mergePenny(LocalDate.now(VIENNA), pennyListed, penny, picked)
+        val listed = offers.mapTo(HashSet()) { it.id }
         val notOnOffer = picked
-            .filter { it.id !in listed }
+            .filter { it.store == StoreId.SPAR && it.id !in listed }
             .map { it.copy(price = it.regularPrice ?: it.price, onOffer = false, regularPrice = null, offerText = null, offerValidUntil = null) }
-        _catalog.value = Catalog(base + (offers + notOnOffer).map { it.withSparHistory() }, meta)
+        _catalog.value = Catalog(others + pennyProducts + (offers + notOnOffer).map { it.withSparHistory() }, meta)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -232,6 +241,12 @@ class CatalogRepository(private val context: Context, private val dir: File) {
         val productsFile = downloader.file(PRODUCTS)
         if (!productsFile.exists()) return
         scraped = productsFile.inputStream().buffered().use { DataJson.decodeFromStream<List<Product>>(it) }
+        val pennyFile = downloader.file(PENNY)
+        if (pennyFile.exists()) {
+            penny = runCatching { pennyFile.inputStream().buffered().use { DataJson.decodeFromStream<PennyFile>(it) } }
+                .onFailure { Log.w(TAG, "penny.json unreadable", it); downloader.forget(PENNY) }
+                .getOrDefault(PennyFile())
+        }
         val metaFile = downloader.file(META)
         meta = if (metaFile.exists()) {
             runCatching { metaFile.inputStream().use { DataJson.decodeFromStream<Meta>(it) } }.getOrNull()
@@ -262,6 +277,7 @@ class CatalogRepository(private val context: Context, private val dir: File) {
         const val TAG = "CatalogRepository"
         const val META = "meta.json"
         const val PRODUCTS = "products.json"
+        const val PENNY = "penny.json"
         const val MAX_AGE_MS = 3 * 60 * 60 * 1000L
         const val SPAR_MAX_AGE_MS = 12 * 60 * 60 * 1000L
         const val SPAR_FORCE_MIN_AGE_MS = 60 * 60 * 1000L

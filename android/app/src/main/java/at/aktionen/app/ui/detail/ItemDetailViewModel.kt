@@ -9,14 +9,15 @@ import at.aktionen.app.data.CatalogRepository
 import at.aktionen.app.data.WatchlistRepository
 import at.aktionen.app.data.flyer.FlyerRepository
 import at.aktionen.app.ui.container
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 sealed interface DetailState {
     data object Loading : DetailState
@@ -27,7 +28,7 @@ sealed interface DetailState {
 
 class ItemDetailViewModel(
     itemId: Long,
-    watchlist: WatchlistRepository,
+    private val watchlist: WatchlistRepository,
     catalogRepository: CatalogRepository,
     flyerRepository: FlyerRepository,
 ) : ViewModel() {
@@ -44,6 +45,15 @@ class ItemDetailViewModel(
 
     init {
         catalogRepository.refresh()
+    }
+
+    /** Takes the item off the list, then calls [onDone]. */
+    fun remove(onDone: () -> Unit) {
+        val item = (state.value as? DetailState.Ready)?.detail?.item ?: return
+        viewModelScope.launch {
+            watchlist.delete(item)
+            onDone()
+        }
     }
 
     companion object {

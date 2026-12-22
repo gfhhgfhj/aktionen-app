@@ -121,6 +121,7 @@ export type ProductInput = {
   regularPrice?: number | undefined;
   onOffer: boolean;
   offerText?: string | undefined;
+  offerValidFrom?: string | undefined;
   offerValidUntil?: string | undefined;
   url?: string | undefined;
   imageUrl?: string | undefined;
@@ -148,6 +149,7 @@ export function makeProduct(input: ProductInput): Product {
     regularPrice: input.onOffer && regularPrice !== undefined ? roundEur(regularPrice) : undefined,
     onOffer: input.onOffer,
     offerText,
+    offerValidFrom: input.onOffer ? input.offerValidFrom : undefined,
     offerValidUntil: input.onOffer ? input.offerValidUntil : undefined,
     url: input.url,
     imageUrl: input.imageUrl,

@@ -2,6 +2,7 @@ package at.aktionen.app.data.match
 
 import at.aktionen.app.data.db.WatchItem
 import at.aktionen.app.data.model.Product
+import at.aktionen.app.data.model.isIn
 import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
@@ -113,9 +114,8 @@ class WatchMatcher(val item: WatchItem) {
     private val excluded = item.excludedProductIds.toHashSet()
 
     fun matches(entry: IndexedProduct): Boolean {
-        val id = entry.product.id
-        if (id in picked) return true
-        return item.autoMatch && id !in excluded && query.matches(entry)
+        if (entry.product.isIn(picked)) return true
+        return item.autoMatch && !entry.product.isIn(excluded) && query.matches(entry)
     }
 }
 

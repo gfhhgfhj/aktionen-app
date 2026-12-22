@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,14 +45,15 @@ fun ProductImage(url: String?, size: Dp, modifier: Modifier = Modifier) {
         modifier
             .size(size)
             .clip(shape)
-            .background(if (failed) MaterialTheme.colorScheme.surfaceContainerHigh else AppTheme.colors.photo),
+            .background(AppTheme.colors.photo),
         contentAlignment = Alignment.Center,
     ) {
         if (failed) {
             Icon(
                 Icons.Filled.ShoppingCart,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                // The tile is white in dark mode too.
+                tint = Color(0xFFB5A9A6),
                 modifier = Modifier.size(size * 0.42f),
             )
         } else {
@@ -72,7 +74,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
-        modifier = modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
+        modifier = modifier.padding(start = 4.dp, top = 12.dp),
     )
 }
 

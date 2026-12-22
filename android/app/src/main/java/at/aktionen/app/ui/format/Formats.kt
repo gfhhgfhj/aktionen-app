@@ -27,6 +27,15 @@ object Formats {
     fun price(value: Double, locale: Locale): String =
         NumberFormat.getCurrencyInstance(locale).apply { currency = EUR }.format(value)
 
+    /** 1.24 → "1," and "24": big euros and small cents (see PriceText). */
+    fun priceParts(value: Double, locale: Locale): Pair<String, String> {
+        val text = NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+        }.format(value)
+        return text.dropLast(2) to text.takeLast(2)
+    }
+
     /** -30 → "-30 %" (de-AT) / "-30%" (en). */
     fun percent(value: Int, locale: Locale): String =
         NumberFormat.getPercentInstance(locale).format(value / 100.0)

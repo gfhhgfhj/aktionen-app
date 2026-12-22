@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import at.aktionen.app.R
 import at.aktionen.app.data.settings.AppLanguage
 import at.aktionen.app.ui.LocalBottomBarSpace
+import at.aktionen.app.ui.common.BandEnd
 import at.aktionen.app.ui.common.NotificationAccess
 import at.aktionen.app.ui.common.rememberNotificationAccess
 import at.aktionen.app.ui.format.hourText
@@ -64,10 +65,13 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = LocalBottomBarSpace.current),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
+        BandEnd()
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalBottomBarSpace.current),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
         // Messages first: the setting people look for most.
         SettingsCard(Icons.Filled.Notifications, stringResource(R.string.settings_notifications)) {
             NotificationSettings(
@@ -98,6 +102,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsVi
     }
 }
 
+}
 /** A rounded card with an icon in a soft circle and a title. */
 @Composable
 private fun SettingsCard(icon: ImageVector, title: String, content: @Composable () -> Unit) {

@@ -63,6 +63,7 @@ upcoming ones. Install guide: [`docs/INSTALL.md`](docs/INSTALL.md).
 |---|---|
 | [`offers.json`](data/offers.json) | Everything on offer today (what the app downloads daily) |
 | [`products.json`](data/products.json) | All products with current price and 90-day history |
+| [`penny.json`](data/penny.json) | PENNY offers that start later, and PENNY products seen before |
 | [`meta.json`](data/meta.json) | When it ran and whether each store worked |
 | [`history.json`](data/history.json) | Price change points, the history's source of truth |
 

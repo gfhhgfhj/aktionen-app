@@ -91,12 +91,14 @@ describe("PENNY", () => {
     });
   });
 
-  it("skips offers that have not started or are over", () => {
+  it("skips offers that are over and marks those that start later", () => {
     expect(isRunning(cola, "2026-12-09")).toBe(false);
     expect(isRunning(cola, "2026-12-10")).toBe(true);
     expect(isRunning(cola, "2026-12-16")).toBe(true);
     expect(isRunning(cola, "2026-12-17")).toBe(false);
     expect(mapPennyItem(cola, "2026-12-17")).toBeUndefined();
+    expect(mapPennyItem(cola, "2026-12-09")?.offerValidFrom).toBe("2026-12-10");
+    expect(mapPennyItem(cola, "2026-12-10")).not.toHaveProperty("offerValidFrom");
   });
 
   it("describes quantity offers without a normal price", () => {

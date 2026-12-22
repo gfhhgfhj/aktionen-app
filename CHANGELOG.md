@@ -1,5 +1,35 @@
 # Changelog / Änderungen
 
+## 1.3.0 (22.12.2026)
+
+**Deutsch**
+- **Neues Aussehen:** Die beste Aktion steht ganz oben auf einem großen
+  Preisschild. Preise sind größer, und das Geschäft steht direkt am Foto.
+- **Meine Liste** zeigt jetzt gleich den besten Preis für jedes Produkt.
+- **PENNY, bald in Aktion:** Aktionen, die erst in den nächsten Tagen beginnen,
+  sieht man schon vorher („ab Do, 24.12.“) und kann sie anhaken.
+- **PENNY, mehr Auswahl:** Auch Produkte, die gerade nicht in Aktion sind, kann
+  man finden und anhaken, wenn sie seit 13.12. einmal in Aktion waren. Dort
+  steht der letzte Aktionspreis („zuletzt“).
+- Angehakte PENNY-Produkte werden bei der nächsten Aktion wieder erkannt.
+- Behoben: „Rückgängig“ nach dem Löschen holt das Produkt jetzt wirklich zurück.
+- Löschen geht weiter durch Wischen, oder auf der Produktseite ganz unten.
+
+**English**
+- **New look:** the best offer is at the top on a big price tag. Prices are
+  larger, and the store is shown right on the photo.
+- **My list** now shows the best price for each product.
+- **PENNY, coming soon:** offers that start in the next days are shown in
+  advance ("from Thu, 24 Dec") and can be ticked.
+- **PENNY, more to choose from:** products that are not on offer right now can
+  be found and ticked if they were on offer at some point since 13 Dec. They
+  show their last offer price ("last seen").
+- Ticked PENNY products are recognised again the next time they are on offer.
+- Fixed: "Undo" after deleting now really brings the product back.
+- Delete by swiping as before, or at the bottom of the product page.
+
+Update: install the new APK over the old one. Your list is kept.
+
 ## 1.2.0 (18.12.2026)
 
 **Deutsch**

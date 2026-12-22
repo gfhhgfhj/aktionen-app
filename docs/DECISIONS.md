@@ -424,3 +424,23 @@ work for us (see below).
   offer takes the flyer price and end date (`Product.withFlyerPrice`), on
   every screen and in the notification. Flyers are only searched for the
   brands on the list, so the Prices tab shows flyer prices only for those.
+
+## 2026-12-22: PENNY products beyond today's offers, new look (1.3.0)
+
+- PENNY only publishes offers, but its list already contains the next ones.
+  They go into a separate file, `penny.json` (`upcoming`), because app versions
+  up to 1.2.0 would show them as running if they were in `products.json`.
+- `penny.json` also keeps every PENNY product as it was last on offer
+  (`known`, 180 days; seeded from the git history since 2026-12-13). The app
+  shows those as "zuletzt" and never treats that price as today's price.
+- PENNY's item numbers change with almost every offer, so a ticked product is
+  recognised by brand + name + size (`productKey`, in known.ts and
+  ProductKey.kt; keep both the same). If PENNY changes the wording, the tick
+  is not recognised.
+- Look: red header, best offer as a price tag, store name on the photo tile
+  instead of a badge. Fonts: Sofia Sans and Sofia Sans Extra Condensed (OFL,
+  licence in `assets/licenses`), bundled as variable fonts.
+- The bin button on "Meine Liste" is gone; for people who can't swipe, the
+  product page has a delete button (with a question first).
+- Swipe state is not saved per list item: that made an undone delete delete
+  the item again.

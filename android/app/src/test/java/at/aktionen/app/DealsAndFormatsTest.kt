@@ -47,9 +47,9 @@ class DealsAndFormatsTest {
     fun discountAndCondition() {
         val p = Product(id = "billa:1", store = StoreId.BILLA, name = "X", price = 1.09, regularPrice = 2.19, onOffer = true, offerText = "-50% Bei 2 Flaschen je")
         assertEquals(50, discountPercent(p))
-        assertEquals("Bei 2 Flaschen je", offerCondition(p.offerText))
+        assertEquals("Bei 2 Flaschen", offerCondition(p.offerText))
         assertNull(offerCondition("-30%"))
-        assertEquals("12 + 12 GRATIS - ab 24 Stk. je", offerCondition("12 + 12 GRATIS - ab 24 Stk. je"))
+        assertEquals("12 + 12 GRATIS - ab 24 Stk.", offerCondition("12 + 12 GRATIS - ab 24 Stk. je"))
         assertNull(discountPercent(p.copy(regularPrice = null, offerText = "1+1 gratis")))
     }
 

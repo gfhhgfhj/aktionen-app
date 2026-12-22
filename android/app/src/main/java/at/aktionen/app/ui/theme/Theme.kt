@@ -1,4 +1,4 @@
-﻿package at.aktionen.app.ui.theme
+package at.aktionen.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,14 +13,21 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import at.aktionen.app.R
 
 // Fixed colors (no wallpaper colors): the app must look the same and stay
 // readable on every phone. Red = "Aktion", green = savings, amber = hurry.
 // Pages sit on a warm tinted background; cards are raised above it.
 private val LightColors = lightColorScheme(
+    inversePrimary = Color(0xFFFFB3B1),
     primary = Color(0xFFC0122C),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFFFDAD9),
@@ -33,12 +40,12 @@ private val LightColors = lightColorScheme(
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFE1BF),
     onTertiaryContainer = Color(0xFF462600),
-    background = Color(0xFFF7F1EF),
-    onBackground = Color(0xFF1C1716),
-    surface = Color(0xFFF7F1EF),
-    onSurface = Color(0xFF1C1716),
+    background = Color(0xFFF4F1F0),
+    onBackground = Color(0xFF1D1413),
+    surface = Color(0xFFF4F1F0),
+    onSurface = Color(0xFF1D1413),
     surfaceVariant = Color(0xFFF0E5E2),
-    onSurfaceVariant = Color(0xFF4E4441),
+    onSurfaceVariant = Color(0xFF5C4E4C),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color(0xFFFCF7F5),
     surfaceContainer = Color(0xFFF1EAE8),
@@ -49,9 +56,10 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFB3B1),
-    onPrimary = Color(0xFF680019),
-    primaryContainer = Color(0xFF8F0A25),
+    inversePrimary = Color(0xFFA50D24),
+    primary = Color(0xFFFF6B74),
+    onPrimary = Color(0xFF2B0006),
+    primaryContainer = Color(0xFF5E1420),
     onPrimaryContainer = Color(0xFFFFDAD9),
     secondary = Color(0xFF98D69B),
     onSecondary = Color(0xFF003911),
@@ -61,12 +69,12 @@ private val DarkColors = darkColorScheme(
     onTertiary = Color(0xFF4A2800),
     tertiaryContainer = Color(0xFF5E3A00),
     onTertiaryContainer = Color(0xFFFFDDB6),
-    background = Color(0xFF151110),
-    onBackground = Color(0xFFEDE0DD),
-    surface = Color(0xFF151110),
-    onSurface = Color(0xFFEDE0DD),
+    background = Color(0xFF141010),
+    onBackground = Color(0xFFF5E9E7),
+    surface = Color(0xFF141010),
+    onSurface = Color(0xFFF5E9E7),
     surfaceVariant = Color(0xFF2A2321),
-    onSurfaceVariant = Color(0xFFD8C2BE),
+    onSurfaceVariant = Color(0xFFCDB9B5),
     surfaceContainerLowest = Color(0xFF100C0B),
     surfaceContainerLow = Color(0xFF1D1817),
     surfaceContainer = Color(0xFF221C1B),
@@ -83,12 +91,36 @@ data class AppColors(
     val card: Color,
     /** Background behind product photos (photos have white backgrounds). */
     val photo: Color,
-    /** Floating navigation bar. */
+    /** Bottom navigation bar and its hairline. */
     val navBar: Color,
+    val hairline: Color,
+    /** The red header every screen starts with, and what sits on it. */
+    val band: Color,
+    val onBand: Color,
+    val onBandSoft: Color,
+    val bandButton: Color,
+    /** Red print on the white price tag. */
+    val tagInk: Color,
 )
 
-private val LightAppColors = AppColors(card = Color.White, photo = Color.White, navBar = Color.White)
-private val DarkAppColors = AppColors(card = Color(0xFF26201F), photo = Color.White, navBar = Color(0xFF302928))
+private val LightAppColors = AppColors(
+    card = Color.White,
+    photo = Color.White,
+    navBar = Color.White,
+    hairline = Color(0xFFE3DBD9),
+    band = Color(0xFFC0122C),
+    onBand = Color.White,
+    onBandSoft = Color(0xFFFFE1E0),
+    bandButton = Color(0x2EFFFFFF),
+    tagInk = Color(0xFFA50D24),
+)
+private val DarkAppColors = LightAppColors.copy(
+    card = Color(0xFF231C1B),
+    navBar = Color(0xFF1D1716),
+    hairline = Color(0xFF3B302E),
+    band = Color(0xFF8E0B22),
+    onBandSoft = Color(0xFFFFD6D5),
+)
 
 private val LocalAppColors = staticCompositionLocalOf { LightAppColors }
 
@@ -98,28 +130,43 @@ object AppTheme {
         get() = LocalAppColors.current
 }
 
-// Font sizes are settled (body >= 18sp, see CLAUDE.md); only the screen
-// titles are new. All sizes are in sp, so the phone's font setting scales them.
+@OptIn(ExperimentalTextApi::class)
+private fun variable(res: Int, weight: Int) =
+    Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+
+/** Sofia Sans (SIL Open Font License, see assets/licenses), as one variable font file. */
+private val SofiaSans = FontFamily((500..900 step 100).map { variable(R.font.sofia_sans, it) })
+
+/** The narrow heavy cut, for prices and discounts, as on a shelf label. */
+val PriceFont = FontFamily(listOf(800, 900).map { variable(R.font.sofia_sans_extra_condensed, it) })
+
+// Font sizes are settled (body >= 18sp, see CLAUDE.md). All sizes are in sp,
+// so the phone's font setting scales them.
 private val base = Typography()
+private fun style(from: TextStyle, size: Int, line: Int, weight: FontWeight) =
+    from.copy(fontFamily = SofiaSans, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = 0.sp)
+
 private val AppTypography = Typography(
-    headlineMedium = base.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
-    headlineSmall = base.headlineSmall.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
-    titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
-    titleMedium = base.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = base.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
-    bodyMedium = base.bodyMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
-    bodySmall = base.bodySmall.copy(fontSize = 18.sp, lineHeight = 24.sp),
-    labelLarge = base.labelLarge.copy(fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = base.labelMedium.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    labelSmall = base.labelSmall.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+    headlineLarge = style(base.headlineLarge, 34, 38, FontWeight.Black),
+    headlineMedium = style(base.headlineMedium, 30, 36, FontWeight.Black),
+    headlineSmall = style(base.headlineSmall, 26, 31, FontWeight.Black),
+    titleLarge = style(base.titleLarge, 22, 27, FontWeight.ExtraBold),
+    titleMedium = style(base.titleMedium, 20, 24, FontWeight.Bold),
+    titleSmall = style(base.titleSmall, 18, 23, FontWeight.Bold),
+    bodyLarge = style(base.bodyLarge, 18, 24, FontWeight.Medium),
+    bodyMedium = style(base.bodyMedium, 18, 23, FontWeight.Medium),
+    bodySmall = style(base.bodySmall, 18, 23, FontWeight.Medium),
+    labelLarge = style(base.labelLarge, 18, 22, FontWeight.Bold),
+    labelMedium = style(base.labelMedium, 16, 20, FontWeight.Bold),
+    labelSmall = style(base.labelSmall, 15, 19, FontWeight.Bold),
 )
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(7.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable

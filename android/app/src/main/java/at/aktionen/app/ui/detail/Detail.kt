@@ -6,8 +6,8 @@ import at.aktionen.app.data.match.SearchIndex
 import at.aktionen.app.data.match.WatchMatcher
 import at.aktionen.app.data.model.PricePoint
 import at.aktionen.app.data.model.Product
-import at.aktionen.app.data.model.StoreId
-import at.aktionen.app.ui.deals.runsOn
+import at.aktionen.app.data.model.isPriceOf
+import at.aktionen.app.data.model.runsOn
 import at.aktionen.app.ui.deals.withFlyerPrice
 import java.time.LocalDate
 
@@ -27,11 +27,12 @@ fun buildDetail(item: WatchItem, index: SearchIndex, today: LocalDate, flyer: Li
     val products = index.entries.filter { matcher.matches(it) }
         .map { it.product.withFlyerPrice(flyer, today) }
         .take(MAX_ROWS)
-    val cheapestPrice = products.minOfOrNull { it.price }
+    val now = products.filter { it.isPriceOf(today) }
+    val cheapestPrice = now.minOfOrNull { it.price }
     val rows = products
         .sortedWith(compareBy<Product>({ it.store.ordinal }, { it.price }, { it.name }))
-        .map { DetailRow(it, it.runsOn(today), it.price == cheapestPrice && products.size > 1) }
-    val listed = products.mapTo(HashSet()) { it.id }
+        .map { DetailRow(it, it.runsOn(today), it.isPriceOf(today) && it.price == cheapestPrice && now.size > 1) }
+    val listed = products.flatMapTo(HashSet()) { it.aliases + it.id }
     return ItemDetail(item, rows, item.matchedProductIds.count { it !in listed })
 }
 

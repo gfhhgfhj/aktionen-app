@@ -7,6 +7,9 @@ import at.aktionen.app.data.match.SearchIndex
 import at.aktionen.app.data.match.TextNorm
 import at.aktionen.app.data.match.WatchMatcher
 import at.aktionen.app.data.model.Product
+import at.aktionen.app.data.model.isPriceOf
+import at.aktionen.app.data.model.runsOn
+import at.aktionen.app.data.model.startsAfter
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -23,7 +26,7 @@ data class DealCard(
     val forItemIds: List<Long> = emptyList(),
     /** Last day of the offer: the store's date (PENNY) or the flyer's (BILLA, SPAR). */
     val validUntil: LocalDate? = null,
-    /** Set for an upcoming flyer offer: its first day (after today). */
+    /** Set for an upcoming offer: its first day (after today). */
     val startsOn: LocalDate? = null,
 )
 
@@ -33,7 +36,7 @@ data class NotOnOffer(val item: WatchItem, val cheapest: Product?)
 data class DealsContent(
     val deals: List<DealCard>,
     val notOnOffer: List<NotOnOffer>,
-    /** Upcoming flyer offers for the list, soonest first. */
+    /** Upcoming offers for the list, soonest first. */
     val upcoming: List<DealCard> = emptyList(),
 )
 
@@ -48,16 +51,9 @@ fun discountPercent(product: Product): Int? {
     return product.offerText?.let { leadingPercent.find(it)?.groupValues?.get(1)?.toIntOrNull() }
 }
 
-/** "-50% Bei 2 Flaschen je" → "Bei 2 Flaschen je"; "-30%" → null. */
+/** "-50% Bei 2 Flaschen je" → "Bei 2 Flaschen"; "-30%" → null. */
 fun offerCondition(offerText: String?): String? =
-    offerText?.replaceFirst(leadingPercent, "")?.trim()?.trimStart(',', ' ')?.takeIf { it.isNotEmpty() }
-
-/** An offer still runs if it has no end date (BILLA, SPAR) or ends today or later (PENNY). */
-internal fun Product.runsOn(today: LocalDate): Boolean {
-    if (!onOffer) return false
-    val until = offerValidUntil ?: return true
-    return runCatching { !LocalDate.parse(until).isBefore(today) }.getOrDefault(true)
-}
+    offerText?.replaceFirst(leadingPercent, "")?.trim()?.trimStart(',', ' ')?.removeSuffix(" je")?.takeIf { it.isNotEmpty() }
 
 /**
  * The home screen: every current offer of a watch item, best discount
@@ -81,27 +77,37 @@ fun buildDeals(
     for (item in items) {
         val matcher = WatchMatcher(item)
         val matched = index.entries.filter { matcher.matches(it) }.map { it.product }
+        // PENNY lists its next offers itself.
+        val later = matched.filter { it.startsAfter(today) }
+        for (p in later) {
+            val key = "${p.id}|${p.offerValidFrom}"
+            val prev = upcoming[key]
+            upcoming[key] = prev?.copy(forItems = prev.forItems + item.label, forItemIds = prev.forItemIds + item.id)
+                ?: upcomingCard(p, item, p.offerValidFrom!!, p.offerValidUntil)
+        }
         for (offer in upcomingFlyer) {
+            if (later.any { FlyerMatcher.matches(offer, it) }) continue
             val product = matched.firstOrNull { FlyerMatcher.matches(offer, it) } ?: continue
             // One card per product and start day (BILLA + BILLA PLUS flyers are often the same offer).
             val key = "${product.id}|${offer.from}"
             val prev = upcoming[key]
             if (prev != null && item.id in prev.forItemIds) continue
             upcoming[key] = prev?.copy(forItems = prev.forItems + item.label, forItemIds = prev.forItemIds + item.id)
-                ?: upcomingCard(offer, product, item)
+                ?: upcomingCard(flyerPrice(product, offer), item, offer.from, offer.to)
         }
         // Online offers, plus flyer-only offers running today (BILLA often has
         // a flyer price the online shop doesn't show, e.g. Cola 1,5 l -50 %).
         val online = matched.filter { it.runsOn(today) }
         val onlineIds = online.mapTo(HashSet()) { it.id }
-        val fromFlyer = matched.filter { it.id !in onlineIds }.mapNotNull { p ->
-            runningFlyer.filter { FlyerMatcher.matches(it, p) && it.price < p.price }
-                .minByOrNull { it.price }
-                ?.let { flyerPrice(p, it) }
-        }
+        val fromFlyer = matched.filter { it.id !in onlineIds }
+            .map { it.withFlyerPrice(runningFlyer, today) }
+            .filter { it.runsOn(today) }
         val offers = online + fromFlyer
         if (offers.isEmpty()) {
-            notOnOffer += NotOnOffer(item, matched.filter { !it.onOffer }.minByOrNull { it.price })
+            val cheapest = matched.filter { it.isPriceOf(today) }.minByOrNull { it.price }
+                ?: matched.filter { it.lastOffered != null }.minByOrNull { it.price }
+            // An item that only has an upcoming offer is already shown there.
+            if (cheapest != null || later.isEmpty()) notOnOffer += NotOnOffer(item, cheapest)
         }
         for (p in offers) {
             offerProducts[p.id] = p
@@ -139,28 +145,43 @@ fun displayName(product: Product): String {
  * Cola 1,5 l -50 %). Otherwise the product unchanged.
  */
 fun Product.withFlyerPrice(flyer: List<FlyerOffer>, today: LocalDate): Product {
-    if (runsOn(today)) return this
+    if (runsOn(today) || startsAfter(today)) return this
+    val usual = if (lastOffered != null) regularPrice ?: price else price
     val day = today.toString()
     val offer = flyer
-        .filter { it.from <= day && it.to >= day && it.price < price && FlyerMatcher.matches(it, this) }
+        .filter { it.from <= day && it.to >= day && it.price < usual && FlyerMatcher.matches(it, this) }
         .minByOrNull { it.price } ?: return this
     return flyerPrice(this, offer)
 }
 
 /** Our product at a flyer's price, valid until the flyer's last day. */
 private fun flyerPrice(product: Product, offer: FlyerOffer): Product =
-    product.copy(price = offer.price, regularPrice = offer.oldPrice ?: product.price, onOffer = true, offerText = null, offerValidUntil = offer.to)
-
-/** A flyer offer shown as a card, with our product's name and size. */
-private fun upcomingCard(offer: FlyerOffer, product: Product, item: WatchItem): DealCard {
-    val p = flyerPrice(product, offer)
-    return DealCard(
-        product = p,
-        discountPercent = discountPercent(p),
-        condition = null,
-        forItems = listOf(item.label),
-        forItemIds = listOf(item.id),
-        validUntil = LocalDate.parse(offer.to),
-        startsOn = LocalDate.parse(offer.from),
+    product.copy(
+        price = offer.price,
+        regularPrice = offer.oldPrice ?: if (product.lastOffered != null) product.regularPrice else product.price,
+        onOffer = true,
+        offerText = null,
+        offerValidFrom = null,
+        offerValidUntil = offer.to,
+        lastOffered = null,
     )
-}
+
+private fun upcomingCard(product: Product, item: WatchItem, from: String, to: String?): DealCard = DealCard(
+    product = product,
+    discountPercent = discountPercent(product),
+    condition = offerCondition(product.offerText),
+    forItems = listOf(item.label),
+    forItemIds = listOf(item.id),
+    validUntil = to?.let(LocalDate::parse),
+    startsOn = LocalDate.parse(from),
+)
+
+/**
+ * The product that stands for a list item in "Meine Liste": the best running
+ * offer, else the cheapest price today, else what comes next or was last.
+ */
+fun representative(products: List<Product>, today: LocalDate): Product? =
+    products.filter { it.runsOn(today) }.maxWithOrNull(compareBy<Product>({ discountPercent(it) ?: 0 }, { -it.price }))
+        ?: products.filter { it.isPriceOf(today) }.minByOrNull { it.price }
+        ?: products.filter { it.startsAfter(today) }.minByOrNull { it.offerValidFrom.orEmpty() }
+        ?: products.minByOrNull { it.price }

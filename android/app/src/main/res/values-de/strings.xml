@@ -128,10 +128,27 @@
     <string name="nav_search">Preise</string>
     <string name="search_placeholder">Produkt suchen, z. B. Milch</string>
     <string name="search_start_title">Was kostet es gerade?</string>
-    <string name="search_start_body">Tipp ein Produkt ein. Du siehst die Preise von heute bei BILLA und SPAR, bei PENNY die Aktionen.</string>
+    <string name="search_start_body">Tipp ein Produkt ein. Du siehst die Preise von heute bei BILLA und SPAR. PENNY zeigt nur seine Aktionen, darum siehst du bei anderen PENNY-Produkten die letzte Aktion.</string>
     <string name="unit_price">%1$s pro %2$s</string>
     <string name="unit_piece">Stk.</string>
     <string name="search_add">Auf meine Liste</string>
     <string name="search_added">„%1$s“ ist jetzt auf deiner Liste</string>
     <string name="search_on_list">Auf deiner Liste</string>
+    <!-- 1.3: spätere Aktionen, schon gesehene Produkte, neues Aussehen -->
+    <string name="deal_cheaper">%1$s billiger</string>
+    <string name="price_last">zuletzt</string>
+    <string name="price_last_until">War bis %1$s in Aktion</string>
+    <string name="section_now">Jetzt in Aktion</string>
+    <string name="section_soon">Bald in Aktion</string>
+    <string name="section_not">Gerade nicht in Aktion</string>
+    <string name="search_none_in_store">Bei %1$s nichts gefunden.</string>
+    <plurals name="watchlist_products">
+        <item quantity="one">%d Produkt</item>
+        <item quantity="other">%d Produkte</item>
+    </plurals>
+    <string name="deals_last_price_at">Zuletzt %1$s bei %2$s</string>
+    <string name="watchlist_remove">Von meiner Liste löschen</string>
+    <string name="watchlist_remove_question">„%1$s“ von deiner Liste löschen?</string>
+    <string name="action_remove">Löschen</string>
+    <string name="action_cancel">Abbrechen</string>
 </resources>

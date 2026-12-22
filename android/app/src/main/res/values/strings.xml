@@ -136,10 +136,27 @@
     <string name="nav_search">Prices</string>
     <string name="search_placeholder">Search a product, e.g. milk</string>
     <string name="search_start_title">What does it cost right now?</string>
-    <string name="search_start_body">Type a product to see today\'s prices at BILLA and SPAR, and the offers at PENNY.</string>
+    <string name="search_start_body">Type a product to see today\'s prices at BILLA and SPAR. PENNY only shows its offers, so for other PENNY products you see the last offer.</string>
     <string name="unit_price">%1$s per %2$s</string>
     <string name="unit_piece">pc</string>
     <string name="search_add">Add to my list</string>
     <string name="search_added">“%1$s” is now on your list</string>
     <string name="search_on_list">On your list</string>
+    <!-- 1.3: offers that start later, products seen before, new look -->
+    <string name="deal_cheaper">%1$s cheaper</string>
+    <string name="price_last">last seen</string>
+    <string name="price_last_until">On offer until %1$s</string>
+    <string name="section_now">On offer now</string>
+    <string name="section_soon">On offer soon</string>
+    <string name="section_not">Not on offer now</string>
+    <string name="search_none_in_store">Nothing found at %1$s.</string>
+    <plurals name="watchlist_products">
+        <item quantity="one">%d product</item>
+        <item quantity="other">%d products</item>
+    </plurals>
+    <string name="deals_last_price_at">Last %1$s at %2$s</string>
+    <string name="watchlist_remove">Remove from my list</string>
+    <string name="watchlist_remove_question">Remove “%1$s” from your list?</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

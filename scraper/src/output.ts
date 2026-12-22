@@ -1,9 +1,10 @@
-// Writes /data: products.json, offers.json, meta.json and history.json.
+// Writes /data: products.json, offers.json, penny.json, meta.json and history.json.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseHistory, pruneHistory, recordPrices, type History } from "./history.js";
+import { parsePenny, updatePenny } from "./known.js";
 import { viennaToday } from "./normalize.js";
-import { isOffer, type Meta, type Product, type StoreId, type StoreStatus } from "./types.js";
+import { isOffer, type Meta, type PennyFile, type Product, type StoreId, type StoreStatus } from "./types.js";
 
 export const DATA_DIR = fileURLToPath(new URL("../../data/", import.meta.url));
 
@@ -27,10 +28,22 @@ async function readHistory(): Promise<History> {
   }
 }
 
+async function readPenny(): Promise<PennyFile> {
+  try {
+    return parsePenny(await readFile(`${DATA_DIR}penny.json`, "utf8"));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return { upcoming: [], known: [] };
+    throw err;
+  }
+}
+
+const pennyJson = (file: PennyFile): string =>
+  `{"upcoming":${toJsonLines(file.upcoming).trimEnd()},\n"known":${toJsonLines(file.known).trimEnd()}}\n`;
+
 export async function writeData(
   products: Product[],
   stores: Partial<Record<StoreId, StoreStatus>>,
-  options: { today?: string; generatedAt?: string } = {},
+  options: { today?: string; generatedAt?: string; upcoming?: Product[] } = {},
 ): Promise<{ products: number; offers: number; tracked: number }> {
   const today = options.today ?? viennaToday();
   const history = pruneHistory(recordPrices(await readHistory(), products, today), today);
@@ -48,6 +61,12 @@ export async function writeData(
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(`${DATA_DIR}products.json`, toJsonLines(withHistory));
   await writeFile(`${DATA_DIR}offers.json`, toJsonLines(offers));
+  // If PENNY failed today, the file stays as it is.
+  if (stores.penny?.status === "ok") {
+    const running = sorted.filter((p) => p.store === "penny");
+    const penny = updatePenny(await readPenny(), running, options.upcoming ?? [], today);
+    await writeFile(`${DATA_DIR}penny.json`, pennyJson(penny));
+  }
   await writeFile(`${DATA_DIR}history.json`, toJsonObjectLines(history));
   await writeFile(`${DATA_DIR}meta.json`, `${JSON.stringify(meta, null, 2)}\n`);
   return { products: sorted.length, offers: offers.length, tracked: Object.keys(history).length };

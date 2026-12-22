@@ -3,5 +3,5 @@
     <!-- Splash icon circle; the launcher icon itself uses drawable/ic_launcher_background. -->
     <color name="ic_launcher_background">#C0122C</color>
     <!-- Page background, so the app doesn't flash white (or black) while it starts. -->
-    <color name="window_background">#F7F1EF</color>
+    <color name="window_background">#F4F1F0</color>
 </resources>

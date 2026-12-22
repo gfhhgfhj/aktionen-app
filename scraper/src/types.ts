@@ -31,6 +31,8 @@ export type Product = {
   onOffer: boolean;
   /** e.g. "-25%", "1+1 gratis", "ab 2 Stk." */
   offerText?: string;
+  /** ISO date; only set while the offer has not started yet (data/penny.json). */
+  offerValidFrom?: string;
   /** ISO date (YYYY-MM-DD). */
   offerValidUntil?: string;
   url?: string;
@@ -52,9 +54,18 @@ export type Meta = {
   stores: Partial<Record<StoreId, StoreStatus>>;
 };
 
+/** data/penny.json, see src/known.ts. */
+export type PennyFile = {
+  /** Offers that start later, with offerValidFrom. */
+  upcoming: Product[];
+  /** Every product as it was last on offer. */
+  known: Product[];
+};
+
 /** Every store module in src/stores/ implements this. */
 export type StoreFetcher = {
   id: StoreId;
+  /** Today's products; PENNY also returns upcoming offers (offerValidFrom set). */
   fetchProducts(): Promise<Product[]>;
 };
 
