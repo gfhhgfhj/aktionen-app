@@ -31,7 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,7 +108,8 @@ fun AktionenAppUi(openItemId: Long? = null, onOpenedItem: () -> Unit = {}) {
     val openItem: (Long) -> Unit = { id -> navController.navigate(ItemDetailRoute(id)) { launchSingleTop = true } }
 
     // The product page shows the list item's name once it is loaded.
-    var itemTitle by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
+    // Saved, so it survives a switch between light and dark.
+    var itemTitle by rememberSaveable { mutableStateOf<String?>(null) }
 
     // A tapped notification for one offer opens that list item.
     LaunchedEffect(openItemId) {
