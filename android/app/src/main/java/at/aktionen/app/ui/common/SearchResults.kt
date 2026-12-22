@@ -39,12 +39,16 @@ fun SearchResults(
     results: SearchState.Results,
     bottomSpace: Dp,
     hint: String? = null,
+    /** Shown first, in their own section, and not again below. */
+    pinned: List<Product> = emptyList(),
     row: @Composable (Product, Modifier) -> Unit,
 ) {
     var chosen by rememberSaveable { mutableStateOf<StoreId?>(null) }
     val today = viennaToday()
     val shown = results.groups.filter { chosen == null || it.store == chosen }
-    val products = shown.flatMap { it.products }
+    val onList = pinned.filter { chosen == null || it.store == chosen }
+    val pinnedIds = pinned.mapTo(HashSet()) { it.id }
+    val products = shown.flatMap { it.products }.filter { it.id !in pinnedIds }
     val now = products.filter { it.runsOn(today) }
     val soon = products.filter { it.startsAfter(today) }.sortedBy { it.offerValidFrom }
     val rest = products.filter { !it.runsOn(today) && !it.startsAfter(today) }
@@ -60,10 +64,10 @@ fun SearchResults(
         if (results.sparFailed) item(key = "spar-failed") { SparStatus(stringResource(R.string.add_spar_failed), loading = false) }
         if (hint != null) item(key = "hint") { Note(hint) }
         val only = chosen
-        if (products.isEmpty() && only != null && !(only == StoreId.SPAR && results.sparLoading)) {
+        if (products.isEmpty() && onList.isEmpty() && only != null && !(only == StoreId.SPAR && results.sparLoading)) {
             item(key = "none") { Note(stringResource(R.string.search_none_in_store, storeName(only))) }
         }
-        listOf(R.string.section_now to now, R.string.section_soon to soon, R.string.section_not to rest).forEach { (title, list) ->
+        listOf(R.string.search_on_list to onList, R.string.section_now to now, R.string.section_soon to soon, R.string.section_not to rest).forEach { (title, list) ->
             if (list.isNotEmpty()) {
                 item(key = "h-$title") { SectionTitle(stringResource(title), Modifier.animateItem()) }
                 items(list, key = { it.id }) { p -> row(p, Modifier.animateItem()) }

@@ -48,6 +48,11 @@ class FlyerRepository(
     private val _offers = MutableStateFlow<List<FlyerOffer>>(emptyList())
     val offers: StateFlow<List<FlyerOffer>> = _offers.asStateFlow()
 
+    /** Every offer of the last [HISTORY_DAYS] days, ended ones included, for the price curve. */
+    private val _history = MutableStateFlow<List<FlyerOffer>>(emptyList())
+    val history: StateFlow<List<FlyerOffer>> = _history.asStateFlow()
+    private val historyFile = File(dir, "flyer_history.json")
+
     init {
         scope.launch { loadOnce() }
     }
@@ -84,6 +89,10 @@ class FlyerRepository(
                 file.writeText(DataJson.encodeToString(ListSerializer(FlyerOffer.serializer()), current))
                 atFile.writeText(System.currentTimeMillis().toString())
                 brandsFile.writeText(brands)
+                val since = LocalDate.now(VIENNA).minusDays(HISTORY_DAYS).toString()
+                val all = (_history.value + current).associateBy { it.id }.values.filter { it.to >= since }
+                historyFile.writeText(DataJson.encodeToString(ListSerializer(FlyerOffer.serializer()), all))
+                _history.value = all
             }
             _offers.value = current
             Log.i(TAG, "flyer: ${current.size} offers for ${queries.size} brands")
@@ -104,12 +113,19 @@ class FlyerRepository(
                 DataJson.decodeFromString(ListSerializer(FlyerOffer.serializer()), file.readText())
             }.getOrDefault(emptyList())
         }
+        val saved = if (historyFile.exists()) {
+            runCatching { DataJson.decodeFromString(ListSerializer(FlyerOffer.serializer()), historyFile.readText()) }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        _history.value = (saved + _offers.value).associateBy { it.id }.values.toList()
     }
 
     private fun age(): Long =
         System.currentTimeMillis() - (atFile.takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull() ?: 0L)
 
     companion object {
+        const val HISTORY_DAYS = 90L
         private const val TAG = "FlyerRepository"
         const val MAX_AGE_MS = 12 * 60 * 60 * 1000L
         const val FORCE_MIN_AGE_MS = 60 * 60 * 1000L

@@ -104,8 +104,8 @@ fun buildDeals(
             .filter { it.runsOn(today) }
         val offers = online + fromFlyer
         if (offers.isEmpty()) {
-            val cheapest = matched.filter { it.isPriceOf(today) }.minByOrNull { it.price }
-                ?: matched.filter { it.lastOffered != null }.minByOrNull { it.price }
+            val cheapest = cheapestOf(matched.filter { it.isPriceOf(today) })
+                ?: cheapestOf(matched.filter { it.lastOffered != null })
             // An item that only has an upcoming offer is already shown there.
             if (cheapest != null || later.isEmpty()) notOnOffer += NotOnOffer(item, cheapest)
         }
@@ -142,10 +142,17 @@ fun displayName(product: Product): String {
 /**
  * The product at today's flyer price when the flyer is cheaper and the online
  * shop shows no offer: BILLA often has flyer prices its shop doesn't (e.g.
- * Cola 1,5 l -50 %). Otherwise the product unchanged.
+ * Cola 1,5 l -50 %). An offer without an end date gets the flyer's. Otherwise
+ * the product unchanged.
  */
 fun Product.withFlyerPrice(flyer: List<FlyerOffer>, today: LocalDate): Product {
-    if (runsOn(today) || startsAfter(today)) return this
+    if (startsAfter(today)) return this
+    if (runsOn(today)) {
+        if (offerValidUntil != null || flyer.isEmpty()) return this
+        val now = today.toString()
+        val until = flyer.filter { it.from <= now && it.to >= now && FlyerMatcher.matches(it, this) }.minOfOrNull { it.to }
+        return if (until != null) copy(offerValidUntil = until) else this
+    }
     val usual = if (lastOffered != null) regularPrice ?: price else price
     val day = today.toString()
     val offer = flyer
@@ -182,6 +189,22 @@ private fun upcomingCard(product: Product, item: WatchItem, from: String, to: St
  */
 fun representative(products: List<Product>, today: LocalDate): Product? =
     products.filter { it.runsOn(today) }.maxWithOrNull(compareBy<Product>({ discountPercent(it) ?: 0 }, { -it.price }))
-        ?: products.filter { it.isPriceOf(today) }.minByOrNull { it.price }
+        ?: cheapestOf(products.filter { it.isPriceOf(today) })
         ?: products.filter { it.startsAfter(today) }.minByOrNull { it.offerValidFrom.orEmpty() }
-        ?: products.minByOrNull { it.price }
+        ?: cheapestOf(products)
+
+/**
+ * The unit ("l", "kg", "stk") to compare these products by, if their sizes
+ * differ and all are known. Null: the plain prices can be compared.
+ */
+fun comparableUnit(products: List<Product>): String? {
+    val unit = products.map { it.unit }.distinct().singleOrNull() ?: return null
+    if (products.any { (it.quantity ?: 0.0) <= 0.0 }) return null
+    return unit.takeIf { products.distinctBy { it.quantity }.size > 1 }
+}
+
+/** The best value: per litre/kilo/piece if the sizes differ, else the lowest price. */
+fun cheapestOf(products: List<Product>): Product? {
+    val perUnit = comparableUnit(products) != null
+    return products.minByOrNull { if (perUnit) it.price / it.quantity!! else it.price }
+}

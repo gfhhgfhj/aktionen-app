@@ -55,3 +55,37 @@ class DetailTest {
         assertEquals(1, d.missing)
     }
 }
+
+/** 1.4: value per litre, and flyer prices in the curve. */
+class DetailValueTest {
+    private val today = java.time.LocalDate.of(2026, 12, 22)
+    private val history = listOf(at.aktionen.app.data.model.PricePoint("2026-12-13", 2.49))
+    private fun cola(id: String, qty: Double?, price: Double) = at.aktionen.app.data.model.Product(
+        id = id, store = at.aktionen.app.data.model.StoreId.BILLA, name = "Coca Cola Zero", brand = "Coca Cola",
+        quantity = qty, unit = qty?.let { "l" }, price = price, onOffer = false, history = history,
+    )
+    private val flyer = at.aktionen.app.data.flyer.FlyerOffer(
+        id = "1", store = at.aktionen.app.data.model.StoreId.BILLA, retailer = "BILLA", brand = "Coca-Cola", name = "Zero",
+        volume = 1.5, unit = "l", price = 1.24, from = "2026-12-17", to = "2026-12-20",
+    )
+
+    @org.junit.Test
+    fun cheapestComparesPerLitreIfSizesDiffer() {
+        val small = cola("a", 1.0, 0.89)
+        val large = cola("b", 1.5, 1.24)
+        org.junit.Assert.assertEquals("b", at.aktionen.app.ui.deals.cheapestOf(listOf(small, large))?.id)
+        org.junit.Assert.assertNull(at.aktionen.app.ui.deals.comparableUnit(listOf(small, small.copy(id = "c"))))
+        // A size is unknown: only the plain price is left to compare.
+        org.junit.Assert.assertEquals("a", at.aktionen.app.ui.deals.cheapestOf(listOf(small, large, cola("d", null, 3.0)))?.id)
+    }
+
+    @org.junit.Test
+    fun curveShowsFlyerDays() {
+        val series = at.aktionen.app.ui.detail.priceSeries(cola("b", 1.5, 2.49), today, flyer = listOf(flyer))!!
+        org.junit.Assert.assertEquals(
+            listOf("2026-12-13" to 2.49, "2026-12-17" to 1.24, "2026-12-21" to 2.49),
+            series.points.map { it.date to it.price },
+        )
+        org.junit.Assert.assertEquals("2026-12-17", series.lowest.date)
+    }
+}

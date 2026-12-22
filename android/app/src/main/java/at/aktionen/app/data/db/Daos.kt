@@ -28,11 +28,15 @@ interface WatchItemDao {
 
 @Dao
 interface SeenOfferDao {
-    @Query("SELECT EXISTS(SELECT 1 FROM seen_offers WHERE productId = :productId AND price = :price)")
-    suspend fun isSeen(productId: String, price: Double): Boolean
+    // The column is still called firstSeen, from before it moved on (no migration needed).
+    @Query("SELECT firstSeen FROM seen_offers WHERE productId = :productId AND price = :price")
+    suspend fun lastSeen(productId: String, price: Double): Long?
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(offer: SeenOffer)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(offer: SeenOffer)
+
+    @Query("UPDATE seen_offers SET firstSeen = :now")
+    suspend fun touchAll(now: Long)
 
     @Query("DELETE FROM seen_offers WHERE firstSeen < :before")
     suspend fun deleteOlderThan(before: Long)

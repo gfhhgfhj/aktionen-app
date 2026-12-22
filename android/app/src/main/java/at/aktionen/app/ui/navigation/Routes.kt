@@ -8,4 +8,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object PriceSearchRoute
 @Serializable data object SettingsRoute
 @Serializable data object AddProductRoute
+@Serializable data class EditProductsRoute(val itemId: Long)
 @Serializable data class ItemDetailRoute(val itemId: Long)

@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import at.aktionen.app.R
 import at.aktionen.app.data.model.StoreId
+import at.aktionen.app.data.update.UpdateState
 import at.aktionen.app.ui.LocalBottomBarSpace
 import at.aktionen.app.ui.common.BandEnd
 import at.aktionen.app.ui.common.CardLine
@@ -72,6 +73,7 @@ import at.aktionen.app.ui.format.displayLocale
 import at.aktionen.app.ui.format.hourText
 import at.aktionen.app.ui.theme.AppTheme
 import at.aktionen.app.ui.theme.PriceFont
+import at.aktionen.app.ui.update.UpdateCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -90,6 +92,7 @@ fun DealsScreen(
     var showNotOnOffer by rememberSaveable { mutableStateOf(false) }
     var storeFilter by rememberSaveable { mutableStateOf<StoreId?>(null) }
     val askForNotifications by viewModel.askForNotifications.collectAsStateWithLifecycle()
+    val update by viewModel.update.collectAsStateWithLifecycle()
     val notifyHour by viewModel.notifyHour.collectAsStateWithLifecycle()
     // Allowed or not, the card has done its job once the question was answered.
     val notificationAccess = rememberNotificationAccess(onResult = { viewModel.dismissNotificationPrompt() })
@@ -107,6 +110,12 @@ fun DealsScreen(
             val content = state.content
             val hasDeals = content != null && state.hasWatchItems && content.deals.isNotEmpty()
             if (!hasDeals) item(key = "band") { BandEnd() }
+            val updateCard = {
+                if (update != UpdateState.None) {
+                    item(key = "update") { UpdateCard(update, onUpdate = viewModel::installUpdate, modifier = side.padding(top = 6.dp)) }
+                }
+            }
+            if (!hasDeals) updateCard()
             when {
                 state.loading -> item { Loading(stringResource(R.string.deals_loading)) }
                 content == null -> item {
@@ -133,6 +142,7 @@ fun DealsScreen(
                     val open: (DealCard) -> Unit = { deal -> deal.forItemIds.firstOrNull()?.let(onOpenItem) }
 
                     if (hasDeals) item(key = "hero") { Hero(deals.firstOrNull(), content.deals, onOpen = open) }
+                    if (hasDeals) updateCard()
                     if (stores.size > 1) {
                         item(key = "filter") { StoreFilter(stores, filter, onSelect = { storeFilter = it }, modifier = side.padding(top = 6.dp)) }
                     }

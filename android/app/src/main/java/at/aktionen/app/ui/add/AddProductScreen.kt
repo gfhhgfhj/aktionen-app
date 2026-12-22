@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import at.aktionen.app.R
 import at.aktionen.app.data.model.Product
+import at.aktionen.app.data.model.isIn
 import at.aktionen.app.ui.common.BandSearch
 import at.aktionen.app.ui.common.CardLine
 import at.aktionen.app.ui.common.EmptyState
@@ -62,14 +63,17 @@ import at.aktionen.app.ui.theme.AppTheme
 @OptIn(ExperimentalLayoutApi::class)
 fun AddProductScreen(
     onDone: () -> Unit,
-    viewModel: AddProductViewModel = viewModel(factory = AddProductViewModel.Factory),
+    /** The list item whose products to change; null adds a new one. */
+    itemId: Long? = null,
+    viewModel: AddProductViewModel = viewModel(factory = AddProductViewModel.factory(itemId)),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val ticked by viewModel.ticked.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
+    val pinned by viewModel.pinned.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { if (itemId == null) focus.requestFocus() }
     val showSave = !WindowInsets.isImeVisible
 
     Box(Modifier.fillMaxSize().imePadding()) {
@@ -82,7 +86,10 @@ fun AddProductScreen(
                 modifier = Modifier.focusRequester(focus),
             )
 
-            when (val r = results) {
+            // While editing, the ticked products stay in view whatever the search finds.
+            val found = results
+            val shown = if (pinned.isNotEmpty() && (found == SearchState.TooShort || found == SearchState.NoResults)) SearchState.Results(emptyList()) else found
+            when (val r = shown) {
                 SearchState.Loading -> Loading(stringResource(R.string.add_loading))
                 SearchState.NoData -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptyState(title = stringResource(R.string.data_error), body = null, icon = Icons.Filled.Info)
@@ -95,8 +102,9 @@ fun AddProductScreen(
                 is SearchState.Results -> SearchResults(
                     r,
                     bottomSpace = if (showSave) 96.dp else 16.dp,
-                    hint = stringResource(R.string.add_pick_hint),
-                ) { p, modifier -> ResultRow(p, checked = p.id in ticked, onToggle = { viewModel.toggle(p) }, modifier = modifier) }
+                    hint = stringResource(if (found == SearchState.NoResults) R.string.add_no_results else R.string.add_pick_hint),
+                    pinned = pinned,
+                ) { p, modifier -> ResultRow(p, checked = p.isIn(ticked), onToggle = { viewModel.toggle(p) }, modifier = modifier) }
             }
         }
 
@@ -109,7 +117,7 @@ fun AddProductScreen(
         ) {
             Button(
                 onClick = { keyboard?.hide(); viewModel.save(onDone) },
-                enabled = query.trim().length >= 2 && ticked.isNotEmpty(),
+                enabled = (itemId != null || query.trim().length >= 2) && ticked.isNotEmpty(),
                 elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),

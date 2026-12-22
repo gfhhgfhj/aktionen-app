@@ -33,11 +33,11 @@ class ItemDetailViewModel(
     flyerRepository: FlyerRepository,
 ) : ViewModel() {
 
-    val state: StateFlow<DetailState> = combine(watchlist.item(itemId), catalogRepository.catalog, flyerRepository.offers) { item, catalog, flyer ->
+    val state: StateFlow<DetailState> = combine(watchlist.item(itemId), catalogRepository.catalog, flyerRepository.offers, flyerRepository.history) { item, catalog, flyer, history ->
         when {
             item == null -> DetailState.Gone
             catalog == null -> DetailState.Loading
-            else -> LocalDate.now(VIENNA).let { today -> DetailState.Ready(buildDetail(item, catalog.index, today, flyer), today) }
+            else -> LocalDate.now(VIENNA).let { today -> DetailState.Ready(buildDetail(item, catalog.index, today, flyer, history), today) }
         }
     }
         .flowOn(Dispatchers.Default)

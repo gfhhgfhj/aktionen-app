@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -57,6 +58,8 @@ import at.aktionen.app.ui.common.SectionTitle
 import at.aktionen.app.ui.common.StoreBadge
 import at.aktionen.app.ui.common.shortDate
 import at.aktionen.app.ui.common.sizeText
+import at.aktionen.app.ui.common.unitPriceText
+import at.aktionen.app.ui.deals.cheapestOf
 import at.aktionen.app.ui.deals.displayName
 import at.aktionen.app.ui.deals.offerCondition
 import at.aktionen.app.ui.deals.representative
@@ -73,7 +76,7 @@ import java.time.temporal.ChronoUnit
  * the product tapped.
  */
 @Composable
-fun ItemDetailScreen(itemId: Long, onTitle: (String) -> Unit, onDone: () -> Unit) {
+fun ItemDetailScreen(itemId: Long, onTitle: (String) -> Unit, onEdit: () -> Unit, onDone: () -> Unit) {
     val viewModel: ItemDetailViewModel = viewModel(key = "detail-$itemId", factory = ItemDetailViewModel.factory(itemId))
     val state by viewModel.state.collectAsStateWithLifecycle()
     var askRemove by rememberSaveable { mutableStateOf(false) }
@@ -96,12 +99,12 @@ fun ItemDetailScreen(itemId: Long, onTitle: (String) -> Unit, onDone: () -> Unit
     when (val s = state) {
         DetailState.Loading -> Loading(stringResource(R.string.deals_loading))
         DetailState.Gone -> EmptyState(title = stringResource(R.string.detail_gone), body = null, icon = Icons.Filled.Info)
-        is DetailState.Ready -> DetailContent(s.detail, s.today, onRemove = { askRemove = true })
+        is DetailState.Ready -> DetailContent(s.detail, s.today, onEdit = onEdit, onRemove = { askRemove = true })
     }
 }
 
 @Composable
-private fun DetailContent(detail: ItemDetail, today: LocalDate, onRemove: () -> Unit) {
+private fun DetailContent(detail: ItemDetail, today: LocalDate, onEdit: () -> Unit, onRemove: () -> Unit) {
     val rows = detail.rows
     // Chart shows the tapped product; first an offer, else the cheapest.
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,7 +118,7 @@ private fun DetailContent(detail: ItemDetail, today: LocalDate, onRemove: () -> 
         contentPadding = PaddingValues(bottom = LocalBottomBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item(key = "header") { Header(rows, today) }
+        item(key = "header") { Header(rows, today, detail.perUnit) }
         item(key = "now") { SectionTitle(stringResource(R.string.detail_prices_now), side) }
         if (rows.isEmpty()) {
             item { Text(stringResource(R.string.deals_no_price), style = MaterialTheme.typography.bodyLarge, modifier = side) }
@@ -124,6 +127,7 @@ private fun DetailContent(detail: ItemDetail, today: LocalDate, onRemove: () -> 
             ProductRow(
                 row,
                 today = today,
+                perUnit = detail.perUnit,
                 selected = rows.size > 1 && row.product.id == selected?.product?.id,
                 onSelect = { selectedId = row.product.id },
             )
@@ -141,8 +145,14 @@ private fun DetailContent(detail: ItemDetail, today: LocalDate, onRemove: () -> 
         if (selected != null) {
             item(key = "history") { HistorySection(selected, today, canChoose = rows.size > 1, modifier = side) }
         }
+        item(key = "edit") {
+            OutlinedButton(onClick = onEdit, shape = MaterialTheme.shapes.medium, modifier = side.padding(top = 14.dp).fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.watchlist_edit))
+            }
+        }
         item(key = "remove") {
-            OutlinedButton(onClick = onRemove, shape = MaterialTheme.shapes.medium, modifier = side.padding(top = 14.dp).fillMaxWidth().heightIn(min = 56.dp)) {
+            OutlinedButton(onClick = onRemove, shape = MaterialTheme.shapes.medium, modifier = side.fillMaxWidth().heightIn(min = 56.dp)) {
                 Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                 Text(stringResource(R.string.watchlist_remove))
             }
@@ -154,8 +164,8 @@ private val side = Modifier.padding(horizontal = 16.dp)
 
 /** The red header: photo, best price today, where and until when. */
 @Composable
-private fun Header(rows: List<DetailRow>, today: LocalDate) {
-    val p = rows.filter { it.product.isPriceOf(today) }.minByOrNull { it.product.price }?.product
+private fun Header(rows: List<DetailRow>, today: LocalDate, perUnit: String?) {
+    val p = cheapestOf(rows.map { it.product }.filter { it.isPriceOf(today) })
         ?: representative(rows.map { it.product }, today)
         ?: return BandEnd()
     BandEnd {
@@ -165,19 +175,19 @@ private fun Header(rows: List<DetailRow>, today: LocalDate) {
                 val note = when {
                     p.lastOffered != null -> stringResource(R.string.price_last)
                     p.startsAfter(today) -> stringResource(R.string.deal_from, shortDate(p.offerValidFrom).orEmpty())
-                    else -> stringResource(R.string.detail_cheapest)
+                    else -> cheapestText(perUnit)
                 }
                 Text(note.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.onBand)
                 FittedPrice(p.price, 92.sp, AppTheme.colors.onBand)
                 val until = shortDate(p.lastOffered ?: p.offerValidUntil)?.let { stringResource(R.string.deal_until, it) }
-                Text(listOfNotNull(sizeText(p), until).joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.onBandSoft)
+                Text(listOfNotNull(sizeText(p), unitPriceText(p).takeIf { perUnit != null }, until).joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = AppTheme.colors.onBandSoft)
             }
         }
     }
 }
 
 @Composable
-private fun ProductRow(row: DetailRow, today: LocalDate, selected: Boolean, onSelect: () -> Unit) {
+private fun ProductRow(row: DetailRow, today: LocalDate, perUnit: String?, selected: Boolean, onSelect: () -> Unit) {
     val p = row.product
     val shownInChart = stringResource(R.string.detail_selected)
     ProductCard(
@@ -196,14 +206,23 @@ private fun ProductRow(row: DetailRow, today: LocalDate, selected: Boolean, onSe
             }
             else -> CardLine(stringResource(R.string.detail_normal_price))
         }
-        if (row.cheapest) CardLine(stringResource(R.string.detail_cheapest), strong = true, color = MaterialTheme.colorScheme.secondary)
+        if (perUnit != null && p.isPriceOf(today)) unitPriceText(p)?.let { CardLine(it) }
+        if (row.cheapest) CardLine(cheapestText(perUnit), strong = true, color = MaterialTheme.colorScheme.secondary)
     }
+}
+
+/** "Am günstigsten", or "Am günstigsten pro l" if the sizes differ. */
+@Composable
+private fun cheapestText(perUnit: String?): String = when (perUnit) {
+    null -> stringResource(R.string.detail_cheapest)
+    "stk" -> stringResource(R.string.detail_cheapest_per, stringResource(R.string.unit_piece))
+    else -> stringResource(R.string.detail_cheapest_per, perUnit)
 }
 
 @Composable
 private fun HistorySection(row: DetailRow, today: LocalDate, canChoose: Boolean, modifier: Modifier = Modifier) {
     val locale = displayLocale()
-    val series = priceSeries(row.product, today)
+    val series = priceSeries(row.product, today, flyer = row.flyer)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.detail_history))
         Surface(shape = MaterialTheme.shapes.large, color = AppTheme.colors.card, modifier = Modifier.fillMaxWidth()) {

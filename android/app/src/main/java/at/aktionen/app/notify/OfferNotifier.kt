@@ -33,22 +33,32 @@ import java.util.Locale
 class OfferNotifier(context: Context, private val settings: AppSettings, private val seen: SeenOfferDao) {
     private val appContext = context.applicationContext
 
-    /** Offers not notified before. */
-    suspend fun newOffers(deals: List<DealCard>): List<DealCard> =
-        deals.filter { !seen.isSeen(it.product.id, it.product.price) }
+    /** Offers not notified before, or on again after a break. */
+    private suspend fun newOffers(deals: List<DealCard>, now: Long): List<DealCard> =
+        deals.filter { isNewOffer(seen.lastSeen(it.product.id, it.product.price), now) }
 
     suspend fun notifyNew(deals: List<DealCard>) {
         seen.deleteOlderThan(System.currentTimeMillis() - SEEN_KEEP_MS)
         if (!canPost(appContext)) return // nothing is marked seen, so it comes once allowed
-        val fresh = newOffers(deals)
+        val now = System.currentTimeMillis()
+        if (!settings.seenOffersMoveOn) {
+            // Versions before 1.4.0 never moved the date on; don't announce everything again.
+            seen.touchAll(now)
+            settings.seenOffersMoveOn = true
+        }
+        val fresh = newOffers(deals, now)
+        val known = deals - fresh.toSet()
+        known.forEach { seen.save(it.toSeen(now)) }
         if (fresh.isEmpty()) return
 
         val ctx = localizedContext(appContext, settings)
         ensureChannel(ctx)
         val notification = if (fresh.size == 1) single(ctx, fresh[0]) else summary(ctx, fresh)
         post(notification)
-        fresh.forEach { seen.insert(SeenOffer(it.product.id, it.product.price, it.validUntil?.toString())) }
+        fresh.forEach { seen.save(it.toSeen(now)) }
     }
+
+    private fun DealCard.toSeen(now: Long) = SeenOffer(product.id, product.price, validUntil?.toString(), now)
 
     @SuppressLint("MissingPermission") // checked in canPost
     private fun post(notification: android.app.Notification) {
@@ -97,6 +107,11 @@ class OfferNotifier(context: Context, private val settings: AppSettings, private
         private const val NOTIFICATION_ID = 1
         private const val MAX_LINES = 6
         private const val SEEN_KEEP_MS = 60L * 24 * 60 * 60 * 1000
+
+        /** Longer than a few failed fetches, shorter than the week between two flyers. */
+        private const val BREAK_MS = 4L * 24 * 60 * 60 * 1000
+
+        fun isNewOffer(lastSeen: Long?, now: Long): Boolean = lastSeen == null || now - lastSeen > BREAK_MS
 
         fun canPost(context: Context): Boolean {
             val permitted = Build.VERSION.SDK_INT < 33 ||

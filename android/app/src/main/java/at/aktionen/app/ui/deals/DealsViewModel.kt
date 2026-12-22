@@ -8,9 +8,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import at.aktionen.app.data.CatalogRepository
 import at.aktionen.app.data.WatchlistRepository
 import at.aktionen.app.data.flyer.FlyerRepository
-import at.aktionen.app.data.settings.AppSettings
 import at.aktionen.app.data.model.StoreId
+import at.aktionen.app.data.settings.AppSettings
+import at.aktionen.app.data.update.UpdateRepository
+import at.aktionen.app.data.update.UpdateState
 import at.aktionen.app.ui.container
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,9 +24,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 data class DealsUiState(
     /** True until the first data (cached or downloaded) is there. */
@@ -42,7 +44,12 @@ class DealsViewModel(
     private val catalogRepository: CatalogRepository,
     private val settings: AppSettings,
     private val flyerRepository: FlyerRepository,
+    private val updateRepository: UpdateRepository,
 ) : ViewModel() {
+
+    val update: StateFlow<UpdateState> = updateRepository.state
+
+    fun installUpdate() = updateRepository.downloadAndInstall()
 
     val state: StateFlow<DealsUiState> = combine(
         watchlist.items,
@@ -79,6 +86,7 @@ class DealsViewModel(
     init {
         catalogRepository.refresh()
         flyerRepository.refresh()
+        updateRepository.check()
     }
 
     fun refresh() {
@@ -104,7 +112,7 @@ class DealsViewModel(
         private val VIENNA: ZoneId = ZoneId.of("Europe/Vienna")
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { DealsViewModel(container.watchlistRepository, container.catalogRepository, container.settings, container.flyerRepository) }
+            initializer { DealsViewModel(container.watchlistRepository, container.catalogRepository, container.settings, container.flyerRepository, container.updateRepository) }
         }
     }
 }

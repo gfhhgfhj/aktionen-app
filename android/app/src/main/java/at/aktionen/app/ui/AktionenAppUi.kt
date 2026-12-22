@@ -65,6 +65,7 @@ import at.aktionen.app.ui.deals.DealsScreen
 import at.aktionen.app.ui.detail.ItemDetailScreen
 import at.aktionen.app.ui.navigation.AddProductRoute
 import at.aktionen.app.ui.navigation.DealsRoute
+import at.aktionen.app.ui.navigation.EditProductsRoute
 import at.aktionen.app.ui.navigation.ItemDetailRoute
 import at.aktionen.app.ui.navigation.PriceSearchRoute
 import at.aktionen.app.ui.navigation.SettingsRoute
@@ -153,6 +154,12 @@ fun AktionenAppUi(openItemId: Long? = null, onOpenedItem: () -> Unit = {}) {
             val back = { navController.backFrom(entry) }
             SubPage(stringResource(R.string.watchlist_add), back) { AddProductScreen(onDone = back) }
         }
+        composable<EditProductsRoute> { entry ->
+            val back = { navController.backFrom(entry) }
+            SubPage(stringResource(R.string.watchlist_edit), back) {
+                AddProductScreen(onDone = back, itemId = entry.toRoute<EditProductsRoute>().itemId)
+            }
+        }
         composable<SettingsRoute> { entry ->
             SubPage(stringResource(R.string.settings_title), { navController.backFrom(entry) }) { SettingsScreen() }
         }
@@ -161,14 +168,20 @@ fun AktionenAppUi(openItemId: Long? = null, onOpenedItem: () -> Unit = {}) {
             // The list item's name, once it is loaded.
             var title by rememberSaveable { mutableStateOf("") }
             SubPage(title, back) {
-                ItemDetailScreen(entry.toRoute<ItemDetailRoute>().itemId, onTitle = { title = it }, onDone = back)
+                val itemId = entry.toRoute<ItemDetailRoute>().itemId
+                ItemDetailScreen(
+                    itemId,
+                    onTitle = { title = it },
+                    onEdit = { navController.navigate(EditProductsRoute(itemId)) { launchSingleTop = true } },
+                    onDone = back,
+                )
             }
         }
     }
 }
 
 private fun NavDestination.isSubPage(): Boolean =
-    hasRoute(ItemDetailRoute::class) || hasRoute(AddProductRoute::class) || hasRoute(SettingsRoute::class)
+    hasRoute(ItemDetailRoute::class) || hasRoute(AddProductRoute::class) || hasRoute(EditProductsRoute::class) || hasRoute(SettingsRoute::class)
 
 /** Goes back once: a second tap while the page is already leaving does nothing. */
 private fun NavController.backFrom(entry: NavBackStackEntry) {

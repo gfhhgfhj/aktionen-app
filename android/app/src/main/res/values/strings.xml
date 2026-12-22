@@ -159,4 +159,18 @@
     <string name="watchlist_remove_question">Remove “%1$s” from your list?</string>
     <string name="action_remove">Remove</string>
     <string name="action_cancel">Cancel</string>
+    <!-- 1.4: updates, editing a list item, price per litre -->
+    <string name="update_title">A new version is here</string>
+    <string name="update_button">Update</string>
+    <string name="update_list_kept">Your list is kept.</string>
+    <string name="update_downloading">Downloading … %1$s</string>
+    <string name="update_ready">Downloaded. Tap “Install”, and confirm it in the next window too.</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed">That didn\'t work. Check your internet connection and try again.</string>
+    <string name="update_allow_title">Allow it once</string>
+    <string name="update_allow_body">Your phone will open a setting. Switch it on for “%1$s”, then go back. This is only needed the first time.</string>
+    <string name="update_allow_next">Continue</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="watchlist_edit">Change products</string>
+    <string name="detail_cheapest_per">Cheapest per %1$s</string>
 </resources>

@@ -52,7 +52,15 @@ class AppSettings(context: Context) {
             prefs.edit().putString(KEY_LANGUAGE, value).apply()
         }
 
+    /** Whether seen offers have been switched to moving dates (once, after the update to 1.4.0). */
+    var seenOffersMoveOn: Boolean
+        get() = prefs.getBoolean(KEY_SEEN_MOVE_ON, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SEEN_MOVE_ON, value).apply()
+        }
+
     companion object {
+        private const val KEY_SEEN_MOVE_ON = "seen_offers_move_on"
         const val DEFAULT_HOUR = 8
         private const val KEY_NOTIFY = "notifications_enabled"
         private const val KEY_HOUR = "notify_hour"

@@ -28,6 +28,8 @@ class DailyCheckWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val container = (applicationContext as AktionenApp).container
         if (!container.settings.notificationsEnabled.value) return Result.success()
 
+        // Shown as a card on the Deals screen.
+        container.updateRepository.checkNow()
         val hasData = container.catalogRepository.refreshNow()
         val catalog = container.catalogRepository.catalog.value
         if (!hasData || catalog == null) return if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()

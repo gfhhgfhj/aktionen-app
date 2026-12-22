@@ -446,3 +446,24 @@ work for us (see below).
   the item again.
 - 1.3.1: header and bottom bar belong to each page (`MainPage`, `SubPage`), not
   to one shared frame, so page transitions move everything as one piece.
+
+## 2026-12-22: Updates in the app, editing, value per litre (1.4.0)
+
+- **Updates:** the app reads GitHub's "latest release" (at most every 6 hours),
+  downloads the attached APK and opens Android's installer. Needs
+  `REQUEST_INSTALL_PACKAGES`; Android still asks every time and only accepts
+  our signing key. The file must match the size and SHA-256 GitHub reports.
+  So a release must be marked latest, be tagged `vX.Y.Z` and have the APK
+  attached; the card shows the first three points of the release text, which
+  must keep its **Deutsch** / **English** headings.
+- **Repeated offers:** `seen_offers` now stores when an offer was last seen
+  (column still named `firstSeen`, so no migration). Not seen for more than 4
+  days = a new offer. That is longer than a few failed fetches and shorter
+  than the week between two flyers.
+- **Cheapest:** per litre/kilo/piece if the sizes differ and all are known,
+  else the plain price.
+- **Price curve:** flyer offers are kept for 90 days (`flyer_history.json`) and
+  lower the curve on their days. It starts with the flyers known at the
+  update; older ones can't be recovered.
+- **Editing** changes the same list item; ticked products the data doesn't
+  list right now stay ticked.

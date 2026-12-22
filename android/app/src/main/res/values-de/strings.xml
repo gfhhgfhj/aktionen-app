@@ -151,4 +151,18 @@
     <string name="watchlist_remove_question">„%1$s“ von deiner Liste löschen?</string>
     <string name="action_remove">Löschen</string>
     <string name="action_cancel">Abbrechen</string>
+    <!-- 1.4: Updates, Produkte ändern, Preis pro Liter -->
+    <string name="update_title">Es gibt eine neue Version</string>
+    <string name="update_button">Aktualisieren</string>
+    <string name="update_list_kept">Deine Liste bleibt erhalten.</string>
+    <string name="update_downloading">Wird geladen … %1$s</string>
+    <string name="update_ready">Fertig geladen. Tipp auf „Installieren“ und bestätige es auch im nächsten Fenster.</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_failed">Das hat nicht geklappt. Prüf dein Internet und versuch es noch einmal.</string>
+    <string name="update_allow_title">Einmal erlauben</string>
+    <string name="update_allow_body">Dein Handy öffnet jetzt eine Einstellung. Schalte sie für „%1$s“ ein und geh dann zurück. Das ist nur beim ersten Mal nötig.</string>
+    <string name="update_allow_next">Weiter</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="watchlist_edit">Produkte ändern</string>
+    <string name="detail_cheapest_per">Am günstigsten pro %1$s</string>
 </resources>

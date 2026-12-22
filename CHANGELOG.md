@@ -1,5 +1,33 @@
 # Changelog / Änderungen
 
+## 1.4.0 (22.12.2026)
+
+**Deutsch**
+- **Updates direkt in der App:** Gibt es eine neue Version, steht das oben bei
+  den Aktionen. Auf „Aktualisieren“ tippen und bestätigen, fertig.
+- **Produkte ändern:** Bei einem Produkt deiner Liste kannst du jetzt Sorten
+  und Geschäfte dazugeben oder wegnehmen, ohne es neu anzulegen.
+- **Am günstigsten pro Liter oder Kilo:** Bei verschiedenen Größen vergleicht
+  die App jetzt, was wirklich weniger kostet.
+- Kommt eine Aktion nach einer Pause zum gleichen Preis wieder, bekommst du
+  wieder eine Nachricht.
+- Die Preiskurve zeigt auch Preise, die nur im Flugblatt stehen.
+- Auf der Produktseite fehlt das Enddatum einer Aktion seltener.
+
+**English**
+- **Updates inside the app:** when there is a new version, it says so at the
+  top of Deals. Tap "Update", confirm, done.
+- **Change products:** add or remove varieties and stores for a product on your
+  list, without creating it again.
+- **Cheapest per litre or kilo:** when sizes differ, the app now compares what
+  really costs less.
+- If an offer comes back at the same price after a break, you get a message
+  again.
+- The price chart also shows prices that are only in the flyer.
+- The end date of an offer is missing less often on the product page.
+
+Update: install the new APK over the old one. Your list is kept.
+
 ## 1.3.1 (22.12.2026)
 
 **Deutsch**
