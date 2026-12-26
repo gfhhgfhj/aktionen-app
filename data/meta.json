@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-25T05:53:07.218Z",
+  "generatedAt": "2026-12-26T05:41:39.513Z",
   "stores": {
     "billa": {
       "status": "ok",
-      "count": 12183
+      "count": 12178
     },
     "penny": {
       "status": "ok",
